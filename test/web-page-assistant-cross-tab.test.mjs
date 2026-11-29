@@ -13,9 +13,8 @@ const settle = () =>
     setTimeout(resolve, 5);
   });
 
-// One GM storage shared by every tab of the script, as a userscript manager
-// keeps it. Change listeners fire asynchronously with remote=true in the other
-// tabs only; `notify: false` models a manager without change events.
+// 脚本所有标签页共享同一份 GM 存储，与用户脚本管理器的行为一致。变更监听器仅在其他标签页
+// 以 remote=true 异步触发；`notify: false` 模拟不支持变更事件的管理器。
 function createSharedGmStorage({ notify = true } = {}) {
   const values = new Map();
   const listeners = new Map();
@@ -50,8 +49,7 @@ function createSharedGmStorage({ notify = true } = {}) {
   };
 }
 
-// Same-origin page localStorage shared by tabs; `storage` events reach the
-// other tabs only, as in browsers.
+// 同源页面标签页共享 localStorage；与浏览器一致，`storage` 事件仅投递到其他标签页。
 function createSharedLocalStorage() {
   const values = new Map();
   const targets = new Set();
@@ -165,14 +163,14 @@ for (const notify of [false, true]) {
     await a.session.start();
     await b.session.start();
 
-    // Add: both tabs add different rules from their startup copies.
+    // 新增：两个标签页分别基于各自的启动副本添加不同规则。
     await a.session.dispatch(saveRefresh('page', 10_000));
     await b.session.dispatch(saveRefresh('page', 20_000));
-    // Modify: both change the shared site rule; the later write wins.
+    // 修改：双方修改同一站点共用规则；后写入者生效。
     await a.session.dispatch(saveRefresh('site', 40_000));
     b.advance(1);
     await b.session.dispatch(saveRefresh('site', 50_000));
-    // Delete: B removes A's page rule; A's next unrelated save must not revive it.
+    // 删除：B 移除 A 的页面规则；A 随后的无关保存不得令该规则复活。
     const deletion = openTab({ gm, tabId: 'C', keys: { pageKey: 'https://a.test/one', siteKey: 'a.test' } });
     await deletion.session.start();
     await deletion.session.dispatch({ type: 'delete-refresh', scope: 'page' });
@@ -183,7 +181,7 @@ for (const notify of [false, true]) {
     assert.equal(stored.refresh.pages['https://a.test/two'].intervalMs, 20_000);
     assert.equal(stored.refresh.sites['a.test'].intervalMs, 50_000);
     assert.equal(stored.unlocker.sites['a.test'].enabled, true);
-    // A's own view of the result matches storage after its write.
+    // A 在自身写入后看到的视图状态与存储一致。
     assert.deepEqual(a.state().settings, stored);
     assert.equal(a.state().refresh.activeMatch.scope, 'site');
     assert.equal(a.state().refresh.activeMatch.setting.intervalMs, 50_000);
@@ -203,28 +201,28 @@ test('change events refresh an idle tab and apply only capabilities whose match 
   a.advance(5_000);
   const remainingBefore = a.state().refresh.remainingMs;
 
-  // A rule for another page does not restart A's countdown or reinstall unlocker.
+  // 其他页面的规则不会重启 A 的倒计时或重新安装限制解除。
   await b.session.dispatch(saveRefresh('page', 20_000));
   await settle();
   assert.equal(a.state().settings.refresh.pages['https://a.test/two'].intervalMs, 20_000);
   assert.equal(a.state().refresh.remainingMs, remainingBefore);
   assert.equal(a.installs, installsBefore);
 
-  // A site unlocker rule matching A is applied without restarting refresh.
+  // 匹配 A 的站点限制解除规则会直接生效，且不重启自动刷新。
   await b.session.dispatch(saveUnlocker('site'));
   await settle();
   assert.equal(a.state().appliedUnlocker.scope, 'site');
   assert.equal(a.installs, installsBefore + 1);
   assert.equal(a.state().refresh.remainingMs, remainingBefore);
 
-  // Deleting A's page refresh rule elsewhere stops A's countdown.
+  // 在其他位置删除 A 的页面刷新规则会停止 A 的倒计时。
   const other = openTab({ gm, tabId: 'C', keys });
   await other.session.start();
   await other.session.dispatch({ type: 'delete-refresh', scope: 'page' });
   await settle();
   assert.equal(a.state().refresh.activeMatch, null);
 
-  // Disposed tabs stop listening.
+  // 已销毁的标签页停止监听。
   a.session.dispose();
   await b.session.dispatch(saveRefresh('site', 60_000));
   await settle();

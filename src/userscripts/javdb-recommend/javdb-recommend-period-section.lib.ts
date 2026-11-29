@@ -133,7 +133,7 @@ function appendCard({ document, grid, baseUrl, movie }: CardOptions) {
   grid.appendChild(item);
 }
 
-// Appends the score and release-date line when the movie has either.
+// 当影片带有评分或发行日期时追加该信息行。
 function appendCardMeta(document: Document, anchor: HTMLAnchorElement, movie: MaybeMovie) {
   const metaParts: { kind: 'score' | 'date'; value: string }[] = [];
   if (movie && movie.score) metaParts.push({ kind: 'score', value: String(movie.score) });

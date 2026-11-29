@@ -315,10 +315,9 @@ test('dist shows an info toast when no exportable image exists', { skip: domSkip
   assert.ok(
     window.document.getElementById('feishu-pie-root-style').textContent.includes('--wk-accent: oklch(55% 0.15 250)'),
   );
-  // The toast leaves a real happy-dom auto-dismiss setTimeout (4s) pending;
-  // node:test's mock.timers can't reach it (happy-dom binds its own timer
-  // globals at module load, before any mock is installed), so abort it the
-  // way the javdb-recommend-*.test.mjs files already do for their DOM windows.
+  // 提示条会留下一个真实的 happy-dom 自动关闭 setTimeout（4 秒）处于挂起状态；
+  // node:test 的 mock.timers 无法触及它（happy-dom 在模块加载时即绑定了自身的全局定时器，
+  // 早于任何 mock 的安装），因此像 javdb-recommend-*.test.mjs 那样通过关闭窗口直接中止它。
   await window.happyDOM.close();
 });
 
@@ -344,7 +343,7 @@ test('dist reports export progress and success through toast', { skip: domSkip }
   const toast = window.document.querySelector('#feishu-pie-root .wk-toast');
   assert.equal(toast.dataset.tone, 'success');
   assert.match(toast.textContent, /已导出 报价单\.png/);
-  // See the "info toast" test above: aborts the real happy-dom dismiss timer.
+  // 同上方「info toast」测试：中止真实的 happy-dom 自动关闭定时器。
   await window.happyDOM.close();
 });
 
@@ -364,8 +363,8 @@ test('dist maps export failures to Chinese user copy on an error toast', { skip:
   const toast = window.document.querySelector('#feishu-pie-root .wk-toast');
   assert.equal(toast.dataset.tone, 'error');
   assert.match(toast.textContent, /图片拉取失败（HTTP 403）/);
-  // See the "info toast" test above: aborts the real happy-dom dismiss timer
-  // (this one is the longest, ERROR_DURATION_MS = 6s).
+  // 同上方「info toast」测试：中止真实的 happy-dom 自动关闭定时器
+  // （此定时器最长，ERROR_DURATION_MS = 6 秒）。
   await window.happyDOM.close();
 });
 

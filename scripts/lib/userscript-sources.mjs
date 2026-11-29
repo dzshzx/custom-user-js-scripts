@@ -6,7 +6,7 @@ export function isUserscriptFile(file) {
   return /\.(entry\.ts|user\.js)$/.test(file);
 }
 
-// Lists the userscript install surface under src/ and dist/.
+// 列出 src/ 与 dist/ 下可安装的用户脚本路径。
 export async function worktreeSource(root) {
   async function walk(relative) {
     let entries;
@@ -46,7 +46,7 @@ export function refSource(root, ref) {
   return {
     files: output.split('\0').filter(isUserscriptFile).sort(),
     readText(file) {
-      // Preserve bytes, including trailing newlines, just like the worktree reader.
+      // 保留原始字节（包括末尾换行符），与工作树读取器保持一致。
       try {
         return git(['show', `${ref}:${file}`]);
       } catch {

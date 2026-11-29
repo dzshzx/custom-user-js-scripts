@@ -126,8 +126,8 @@ function readPreviewImage(
     return { kind: 'candidates', items } satisfies PreviewImageCandidates;
   }
 
-  // Helpers stay inside readPreviewImage: callers serialize this function, so it cannot reach module scope.
-  // Fetches the target source with the profile's credentials; a missing fetch or non-ok status throws.
+  // 辅助函数保留在 readPreviewImage 内部：调用方会序列化此函数，因此无法访问模块作用域。
+  // 使用当前 profile 对应的凭证请求目标地址；缺少 fetch 或返回非 ok 状态时抛错。
   const fetchImageResponse = async (source: string): Promise<Response> => {
     const fetcher = environment.fetchImpl || host.fetch?.bind(host);
     if (typeof fetcher !== 'function') {
@@ -150,7 +150,7 @@ function readPreviewImage(
     return response;
   };
 
-  // Reads the response bytes and encodes them as base64.
+  // 读取响应字节并编码为 base64。
   const encodeResponseBase64 = async (response: Response): Promise<string> => {
     let bytes: Uint8Array;
     try {
@@ -172,7 +172,7 @@ function readPreviewImage(
     return data;
   };
 
-  // Reads an inline data: URL source. cli-v1 reports a malformed one as empty; userscript-v1 throws.
+  // 读取内联 data: URL 图片地址。cli-v1 遇到格式错误时返回空结果；userscript-v1 直接抛错。
   const readDataUrlImage = (target: PreviewImageCandidate, source: string): PreviewImageReadResult => {
     const match = source.match(/^data:([^;]+);base64,(.+)$/);
     if (!match) {
@@ -192,7 +192,7 @@ function readPreviewImage(
     };
   };
 
-  // userscript-v1 result for a fetched image: the response blob read back as a data URL.
+  // userscript-v1 对已拉取图片的返回结果：将响应 blob 读取为 data URL。
   const readBlobDataUrlImage = async (response: Response, target: PreviewImageCandidate): Promise<PreviewImageRead> => {
     let blob: Blob;
     try {

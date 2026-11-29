@@ -42,7 +42,7 @@ export interface WidgetPositionStore {
   write: (position: WidgetPosition) => Promise<unknown>;
 }
 
-/** What opening the settings waits for: the session start result, or a failure stand-in. */
+/** 打开设置时等待的结果：会话启动结果，或失败占位对象。 */
 export interface StartupOutcome {
   ok: boolean;
   code?: string | null;
@@ -101,7 +101,7 @@ interface CustomIntervalResult {
   intervalMs?: number;
 }
 
-/** Commands built from DOM actions; the session validates the shape at runtime. */
+/** 由 DOM 操作构建的命令；会话会在运行时校验其结构。 */
 interface ViewCommand {
   type: string;
   scope: Scope;
@@ -109,7 +109,7 @@ interface ViewCommand {
   setting?: UnlockerSetting | null;
 }
 
-/** What a dialog action sends to the session and how the dialog reports it. */
+/** 对话框操作发送给会话的命令，以及对话框内的提示反馈。 */
 interface ActionDescription {
   scope: Scope;
   command: ViewCommand;
@@ -135,15 +135,12 @@ const ROOT_ID = 'page-auto-refresh-timer-root';
 const STYLE_ID = `${ROOT_ID}-style`;
 const TOKEN_STYLE_ID = `${ROOT_ID}-token-style`;
 const DIALOG_STYLE_ID = `${ROOT_ID}-dialog-style`;
-// The widget box is the round button (.part-widget in the base styles); the
-// expanded pill and the panel grow out of it toward the middle of the screen.
+// 浮窗容器即圆形按钮（基础样式中的 .part-widget）；展开后的胶囊条与面板均以其为起点向屏幕中央方向伸展。
 const WIDGET_SIZE = { width: 40, height: 40 };
-// Saved positions are the top-left corner of the former 154x48 widget box,
-// whose bottom-right corner held the button. The saved value is user data, so
-// it keeps that meaning and the button sits at this offset from it.
+// 保存的位置是旧版 154x48 浮窗容器的左上角，当时按钮位于其右下角。
+// 该存储值属于用户数据，仍沿用原语义，因此按钮需按此偏移定位。
 const SAVED_POSITION_OFFSET = { left: 154 - WIDGET_SIZE.width, top: 48 - WIDGET_SIZE.height };
-// The widget sits in a corner where host pages keep their own buttons; a
-// cursor only passing over it on the way there must not open the panel.
+// 浮窗位于角落，宿主页面自身也会在此放置按钮；光标只是路过时不应打开面板。
 const WIDGET_HOVER_INTENT_MS = 350;
 const WIDGET_DEFAULT_OFFSET = 18;
 const PANEL_WIDTH = 248;
@@ -151,7 +148,7 @@ const PANEL_MIN_WIDTH = 52;
 const PRESET_INTERVALS_MS = [30, 60, 3 * 60, 5 * 60, 10 * 60, 15 * 60, 30 * 60, 60 * 60].map(
   (seconds) => seconds * 1000,
 );
-// Dialog navigation actions: handled by the view without a session command.
+// 对话框导航操作：由视图直接处理，不向会话发送命令。
 const DIALOG_ACTIONS = new Set(['open-settings', 'switch-tab', 'close-dialog']);
 const WRITE_ACTIONS = new Set([
   'save-preset',
@@ -181,7 +178,7 @@ function formatCountdown(ms: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
-// The scope a delete action names by its suffix: ...-page or ...-site.
+// 删除操作根据后缀确定目标范围：...-page 或 ...-site。
 function actionScope(action: string): Scope {
   return action.endsWith('page') ? 'page' : 'site';
 }
@@ -262,8 +259,7 @@ function createWebPageAssistantView({
     return { left: button.left - SAVED_POSITION_OFFSET.left, top: button.top - SAVED_POSITION_OFFSET.top };
   }
 
-  // On the left half of the screen the pill and panel open to the right, so
-  // the button can sit at the left edge without them leaving the screen.
+  // 在屏幕左半侧时胶囊条和面板向右展开，按钮贴近左边缘时也不会超出屏幕。
   function updateWidgetSide(buttonLeft: number) {
     const onLeft = buttonLeft + WIDGET_SIZE.width / 2 < viewportSize(windowObject).width / 2;
     widget!.dataset.partSide = onLeft ? 'left' : 'right';
@@ -276,9 +272,8 @@ function createWebPageAssistantView({
     panel.style.setProperty('--part-panel-gap', `${PANEL_GAP}px`);
   }
 
-  // The widget rides on the shared kit: drag and clamping from the drag
-  // anchor (no edge docking), hover/focus disclosure, and panel placement
-  // through floating-ui against the widget box.
+  // 浮窗基于共享套件实现：由拖拽锚点处理拖拽与视口边界限制（不吸边），
+  // 配合悬停/聚焦展开，并通过 floating-ui 相对浮窗容器定位面板。
   function attachWidgetShell() {
     detachWidgetShell();
     const panel = widget!.querySelector<HTMLElement>('.part-widget-panel');
@@ -352,7 +347,7 @@ function createWebPageAssistantView({
     widgetShell.placement?.update().catch(() => {});
   }
 
-  // The dialog says "已启用"; the widget, read on its own, says "自动刷新已启用".
+  // 对话框内写「已启用」；浮窗状态播报单独阅读时写「自动刷新已启用」。
   function enabledStatusText(enabledText: string): string {
     const activeMatch = latestSnapshot.refresh.activeMatch;
     if (!activeMatch) return '当前未启用自动刷新。';
@@ -372,7 +367,7 @@ function createWebPageAssistantView({
     return enabledStatusText('自动刷新已启用');
   }
 
-  // Installs a style the page does not have yet and owns it for dispose.
+  // 安装页面尚未拥有的样式，并登记以便 dispose 时清理。
   function ownStyle(styleId: string, install: () => () => void) {
     if (documentObject.getElementById(styleId)) return;
     styleRemovers.push(install());
@@ -448,7 +443,7 @@ function createWebPageAssistantView({
     });
   }
 
-  // An action button is found again by its action plus the tab or interval it carries.
+  // 通过操作名及其携带的标签页或间隔属性重新定位操作按钮。
   function actionFocusSelector(actionNode: HTMLElement) {
     let selector = dialogContract.actionSelector(actionNode.dataset.partAction!);
     for (const [datasetKey, attribute] of [
@@ -460,7 +455,7 @@ function createWebPageAssistantView({
     return selector;
   }
 
-  // Selector that finds the focused dialog control again after the dialog is rebuilt; null when none fits.
+  // 生成在对话框重建后重新定位当前焦点控件的选择器；没有匹配项时返回 null。
   function focusSelectorFor(active: Element): string | null {
     const roleNode = active.closest?.<HTMLElement>('[data-part-role]');
     if (roleNode) return dialogContract.roleSelector(roleNode.dataset.partRole!);
@@ -503,7 +498,7 @@ function createWebPageAssistantView({
   function renderDialog({ message = '', tone = 'info', scope = null, tab = null }: RenderDialogOptions = {}) {
     if (disposed) return;
     ensureRoot();
-    // Most pages never open the settings, so their styles wait for the first dialog.
+    // 大多数页面从不打开设置，因此设置相关样式延迟到首次打开对话框时再注入。
     ownStyle(DIALOG_STYLE_ID, () =>
       installAssistantDialogStyles({ documentObject, rootId: ROOT_ID, styleId: DIALOG_STYLE_ID }),
     );
@@ -520,8 +515,8 @@ function createWebPageAssistantView({
     dialog = createDialogElement({ documentObject, model });
     dialogGeneration += 1;
     editRevision = 0;
-    // Native modal dialog: the platform makes the rest of the page inert
-    // (including nodes added later) and turns Escape into a `cancel` event.
+    // 原生模态对话框：由平台自动使页面其余部分变为惰性（包括后续新增节点），
+    // 并将 Escape 转为 `cancel` 事件。
     dialog.addEventListener('cancel', handleDialogCancel);
     root!.append(dialog);
     dialog.showModal?.();
@@ -597,9 +592,8 @@ function createWebPageAssistantView({
     return `${reasons[result.code as SessionResultCode] || '操作失败。'}${result.message || result.state.applicationError || ''}`;
   }
 
-  // The session command, dialog tab and success message a dialog action stands for;
-  // throws when the custom interval is invalid.
-  // save-preset takes the interval from its button, save-custom from the custom field.
+  // 将对话框操作映射为会话命令、目标标签页和成功提示；自定义间隔无效时抛错。
+  // save-preset 从按钮 dataset 读取间隔，save-custom 从自定义输入框读取。
   function describeSaveInterval(action: string, node: HTMLElement, scope: Scope): ActionDescription {
     const parsed: CustomIntervalResult =
       action === 'save-custom' ? parseCustomInterval() : { intervalMs: Number(node.dataset.intervalMs) };
@@ -632,8 +626,8 @@ function createWebPageAssistantView({
     return { scope, command: { type: action, scope }, tab: 'refresh', message: '' };
   }
 
-  // A failed dispatch rebuilds an unedited dialog when the change was persisted, otherwise
-  // reports into the same dialog; the action then fails with the error text.
+  // 派发失败时：若变更已持久化且草稿未改动则重建对话框，否则在当前对话框内报错；
+  // 随后以错误文本抛出异常。
   function reportFailedDispatch(
     result: SessionResult,
     sameDraft: boolean,
@@ -651,7 +645,7 @@ function createWebPageAssistantView({
     throw new Error(error);
   }
 
-  // Actions that only open, switch or close the dialog; they send nothing to the session.
+  // 仅用于打开、切换或关闭对话框的操作；不向会话发送命令。
   function dispatchDialogAction(action: string, node: HTMLElement) {
     if (action === 'open-settings') return openSettings({ tab: 'refresh' });
     if (action === 'switch-tab')
@@ -659,7 +653,7 @@ function createWebPageAssistantView({
     return closeDialog();
   }
 
-  // A successful dispatch rebuilds an unedited dialog, or reports into the same dialog while it is being edited.
+  // 派发成功时：若草稿未改动则重建对话框，若用户正在编辑则在当前对话框内刷新状态并提示。
   function reportDispatched(sameDraft: boolean, sameDialog: boolean, message: string, scope: Scope, tab: string) {
     if (sameDraft) renderDialog({ message, scope, tab });
     else if (sameDialog) {
@@ -668,7 +662,7 @@ function createWebPageAssistantView({
     }
   }
 
-  // Whether the dialog a submission came from is still open, and still holds the submitted draft.
+  // 判断提交来源的对话框是否仍处于打开状态，且仍保有提交时的草稿版本。
   function submissionStanding(submission: Submission) {
     const sameDialog = dialog === submission.dialog && dialogGeneration === submission.generation;
     return { sameDialog, sameDraft: sameDialog && editRevision === submission.revision };
@@ -700,12 +694,12 @@ function createWebPageAssistantView({
     return result;
   }
 
-  // Whether a click on this action node goes on to dispatch: not for unknown actions, not for a
-  // click inside the dialog backdrop, and not for the click that ends a widget drag.
+  // 判断该操作节点上的点击是否继续派发：排除未知操作、排除背景遮罩点击，
+  // 以及结束浮窗拖拽时的伴随点击。
   function shouldDispatchClick(event: Event, actionNode: HTMLElement, action: string): boolean {
     if (!WRITE_ACTIONS.has(action) && !['open-settings', 'switch-tab', 'close-dialog', 'toggle-pause'].includes(action))
       return false;
-    // The backdrop carries close-dialog: only a click on the backdrop itself closes.
+    // 背景遮罩也绑定了 close-dialog：仅直接点击遮罩本身时才关闭。
     if (action === 'close-dialog' && dialog && actionNode === dialog) {
       if (event.target === dialog) closeDialog();
       return false;
@@ -719,8 +713,7 @@ function createWebPageAssistantView({
     return true;
   }
 
-  // A failed action is logged; it reports into the dialog it started from unless that dialog
-  // was replaced or already shows a message.
+  // 记录失败的操作；若发起该操作的对话框尚未被替换且尚未显示提示信息，则在其中显示错误。
   function reportFailedAction(error: unknown, actionDialog: HTMLDialogElement | null, actionGeneration: number) {
     if (disposed) return;
     console.warn(`${SCRIPT_NAME}: action failed.`, error);
@@ -744,7 +737,7 @@ function createWebPageAssistantView({
     const pendingLabel = isWrite ? actionNode.textContent : null;
     const actionDialog = dialog;
     const actionGeneration = dialogGeneration;
-    // A disabled button cannot be clicked again, so one pending write per node.
+    // 禁用按钮可防止重复点击，确保同一节点同时只存在一个挂起的写入操作。
     if (isWrite) {
       (actionNode as HTMLButtonElement).disabled = true;
       actionNode.textContent = '处理中…';
@@ -776,7 +769,7 @@ function createWebPageAssistantView({
     if (!disposed) placeWidget();
   }
 
-  // A failed start blocks writes: an open dialog shows the error and disables its write actions.
+  // 启动失败时禁止写入：已打开的对话框会显示错误并禁用其写入操作。
   function showInitializationError(snapshot: SessionState) {
     initializationError = `初始化失败：${snapshot.applicationError || '设置读取失败。'}`;
     if (!dialog) return;
@@ -784,7 +777,7 @@ function createWebPageAssistantView({
     disableDialogWrites();
   }
 
-  // The widget is rebuilt on a lifecycle change and on a settings change that touches refresh.
+  // 在生命周期变更或涉及刷新的设置变更时重建浮窗。
   function changeAffectsWidget(change: Partial<SessionChange>) {
     return (
       change.kind === 'lifecycle' || (change.kind === 'settings' && ['refresh', 'all'].includes(change.area as string))
@@ -818,8 +811,7 @@ function createWebPageAssistantView({
     };
   }
 
-  // Takes the startup state as the latest snapshot and records an initialization error
-  // unless the session ended up ready.
+  // 采纳启动结果作为最新快照；除非会话最终就绪，否则记录初始化错误。
   function adoptStartupOutcome(startup: StartupOutcome) {
     if (startup?.state) latestSnapshot = startup.state;
     if (!startup?.ok && latestSnapshot.lifecycle !== 'ready') {

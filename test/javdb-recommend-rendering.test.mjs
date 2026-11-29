@@ -14,8 +14,8 @@ import {
 } from './helpers/javdb-recommend-harness.mjs';
 import { parseMetadataBlock } from '../scripts/lib/userscript-metadata.mjs';
 
-// Period-stream loading, caching, jump and retry behaviour lives in
-// javdb-recommend-loading.test.mjs; both files share helpers/javdb-recommend-harness.mjs.
+// 按期流式加载、缓存、跳转与重试行为测试见 javdb-recommend-loading.test.mjs；
+// 两个文件共用 helpers/javdb-recommend-harness.mjs。
 
 const RAW_URL = 'https://raw.githubusercontent.com/dzshzx/custom-user-js-scripts/master/dist/javdb-recommend.user.js';
 

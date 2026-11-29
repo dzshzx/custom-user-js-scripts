@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import { createDomWindow, createMemoryStorage, domSkip } from './helpers/dom-env.mjs';
 import { CHROME_HTML, DETAIL, PERIODS, runScript, switchSearchScope } from './helpers/javdb-recommend-harness.mjs';
 
-// Period-stream loading of the javdb-recommend bundle: local cache reuse, shared
-// in-flight detail requests, distant jumps, catalog refresh and bounded retries.
-// Metadata, rendering and layout tests live in javdb-recommend-rendering.test.mjs.
+// javdb-recommend 打包产物的按期流式加载测试：本地缓存复用、共享进行中的详情请求、
+// 远距跳转、目录刷新以及有限次重试。元信息、渲染与布局测试见 javdb-recommend-rendering.test.mjs。
 
 test(
   'a fresh local cache avoids refetching the period catalog and loaded period details on reopen',
@@ -264,7 +263,7 @@ test(
     }
     assert.deepEqual(detailCalls, [5, 2]);
     releaseTarget();
-    // Loading skeletons also carry .item; wait for period 1's real card, which exists only after its request.
+    // 加载骨架屏也带有 .item；需等待第 1 期的真实卡片（仅在请求完成后存在）。
     for (
       let i = 0;
       i < 100 && !window.document.querySelector('.jdb-ra-sec[data-period="1"] .item[data-jdb-ra-card="1"]');
@@ -611,7 +610,7 @@ test('re-anchoring aborts an obsolete detail request with no other consumers', {
 
   jump.value = '5';
   jump.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  // The detail read goes through IndexedDB before the request, and loading skeletons also carry .item.
+  // 详情读取会先查询 IndexedDB 再发起请求，且加载骨架屏也带有 .item。
   for (
     let i = 0;
     i < 100 && (periodFiveAttempts < 2 || !window.document.querySelector('.jdb-ra-sec[data-period="5"] .item'));

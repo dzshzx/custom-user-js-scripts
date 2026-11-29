@@ -8,7 +8,7 @@ export interface AssistantStyleOptions {
   styleId: string;
 }
 
-// Returns the remover from ensureStyle: a no-op when the style already exists.
+// 返回 ensureStyle 的移除函数：样式已存在时为空操作。
 function installAssistantDialogStyles({ documentObject, rootId, styleId }: AssistantStyleOptions): () => void {
   if (!documentObject || !rootId || !styleId) {
     throw new Error(`${LIB_NAME}: documentObject, rootId, and styleId are required.`);

@@ -80,7 +80,7 @@ export function createSiteChrome({ document, window, fetch, clock, baseUrl, onCh
       try {
         onChange(result);
       } catch (error) {
-        /* presentation observers cannot change the outcome */
+        /* 展示层观察者不能改变结果 */
       }
     }
     return result;
@@ -258,8 +258,8 @@ export function createSiteChrome({ document, window, fetch, clock, baseUrl, onCh
     }
   }
 
-  // Marks the page as natively styled, reserves room for the fixed navbar and copies the homepage theme,
-  // remembering each change this script made.
+  // 将页面标记为使用站点原生样式，为顶部固定导航栏预留空间并复制首页主题，
+  // 同时记录本脚本做出的每项改动。
   function applyNativeDocumentState(homeDocument: Document) {
     if (!document.documentElement.classList.contains('jdb-ra-native')) {
       document.documentElement.classList.add('jdb-ra-native');
@@ -279,7 +279,7 @@ export function createSiteChrome({ document, window, fetch, clock, baseUrl, onCh
     }
   }
 
-  // A failed start reports disposal if disposed; otherwise it removes owned resources and publishes the reason.
+  // 启动失败时，若已销毁则上报 disposed；否则清理自有资源并发布失败原因。
   function publishFailure(error: unknown) {
     if (disposed) return notifyDisposed();
     const reason =
@@ -292,13 +292,13 @@ export function createSiteChrome({ document, window, fetch, clock, baseUrl, onCh
     return publish(diagnostic(reason));
   }
 
-  // Requests the homepage, abortable when the browser supports it, within the start deadline.
+  // 在启动截止时间内请求首页（浏览器支持时允许中止）。
   function fetchHomepage(homepageUrl: string) {
     if (window.AbortController) fetchController = new window.AbortController();
     return byDeadline(fetch(homepageUrl, fetchController ? { signal: fetchController.signal } : undefined));
   }
 
-  // Loaded stylesheets switch from the loading media to the media the homepage declared.
+  // 样式表加载完成后，将 media 从占位值切回首页声明的目标媒体查询。
   function restoreIntendedMedia(prepared: ReturnType<typeof prepareStyles>) {
     prepared.forEach(({ link, intendedMedia }) => {
       if (intendedMedia) link.media = intendedMedia;
@@ -306,7 +306,7 @@ export function createSiteChrome({ document, window, fetch, clock, baseUrl, onCh
     });
   }
 
-  // Applies the homepage's stylesheets, then its navigation and theme once those styles are in effect.
+  // 应用首页样式表，待样式生效后再接入导航栏与主题。
   async function adoptHomepage(html: string, responseUrl: string): Promise<SiteChromeResult> {
     const homeDocument = new window.DOMParser().parseFromString(html, 'text/html');
     const homepageBase = resolveHomepageBase(homeDocument, responseUrl);

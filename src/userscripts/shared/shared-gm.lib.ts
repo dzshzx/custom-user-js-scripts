@@ -1,10 +1,9 @@
-// The only place that probes the userscript manager API. Script managers expose
-// either the legacy `GM_*` functions, the promise-based `GM.*` object, or both;
-// callers get one resolved function per capability (or null when missing) and
-// never touch the globals themselves. Explicit overrides win, which is how tests
-// and hosts inject fakes.
+// 唯一探测脚本管理器 API 的位置。脚本管理器可能提供旧版 `GM_*` 函数、
+// 基于 Promise 的 `GM.*` 对象，或两者兼有；调用方对每项能力均只拿到
+// 一个解析后的函数（缺失时为 null），绝不直接访问全局对象。显式传入的
+// 覆盖项优先，测试与宿主通过该机制注入替代实现。
 
-// What a manager (or a test override) supplies: synchronous or promise-based.
+// 脚本管理器（或测试覆盖项）提供的实现：同步返回或返回 Promise。
 export type GmValueChangeListener = (name: string, oldValue: unknown, newValue: unknown, remote: boolean) => void;
 export type GmListenerId = number | Promise<number>;
 export type GmGetValue = (key: string, defaultValue?: Tampermonkey.StorageValue) => unknown;
@@ -14,19 +13,18 @@ export type GmRemoveValueChangeListener = (listenerId: number) => unknown;
 export type GmRegisterMenuCommand = (caption: string, onClick: () => void) => unknown;
 export type GmXmlHttpRequest = (details: Tampermonkey.Request) => unknown;
 export type GmDownload = (details: Tampermonkey.DownloadRequest) => unknown;
-// The promise-based `GM.*` object, or a test fake standing in for it.
+// 基于 Promise 的 `GM.*` 对象，或用于替代它的测试模拟对象。
 export type GmModernApi = { readonly [method: string]: unknown };
 
-// The adapter's own contract, the same whichever manager family answered:
-// getValue/setValue always return a promise, value-change subscriptions hide
-// the listener id; other results stay `unknown` where the families differ.
+// 适配器对外契约，无论底层属于哪套管理器接口均保持一致：
+// getValue/setValue 始终返回 Promise，值变更订阅屏蔽 listener id；
+// 其余在两套接口间存在差异的返回值保持为 `unknown`。
 type Promised<F extends (...args: never[]) => unknown> = (...args: Parameters<F>) => Promise<unknown>;
 
 export interface GmValueChange {
   /**
-   * Returns an unsubscribe function. A synchronous failure of the manager's
-   * add function throws; an asynchronous one (the modern `GM.*` resolves the
-   * listener id later) is reported through `onError`.
+   * 返回取消订阅函数。管理器注册函数同步抛错时会直接抛出；
+   * 异步失败（新版 `GM.*` 稍后才解析出 listener id）则通过 `onError` 上报。
    */
   subscribe(name: string, listener: GmValueChangeListener, onError?: (error: unknown) => void): () => void;
 }
@@ -76,13 +74,13 @@ function legacyGlobals() {
   };
 }
 
-// One promise shape for both families; a synchronous throw becomes a rejection.
+// 统一两套接口的 Promise 返回形式；同步抛错会转为 reject。
 function promised<F extends (...args: never[]) => unknown>(fn: F | null): Promised<F> | null {
   return fn ? async (...args) => fn(...args) : null;
 }
 
-// Pairs add/remove from the same API family, because listener ids are not
-// interchangeable between them; the modern `add` may return a promise of the id.
+// 从同一套 API 系列中配对注册与移除函数，两套接口的 listener id 不能混用；
+// 新版 `add` 可能返回包含 id 的 Promise。
 function valueChangeOf(add: GmAddValueChangeListener, remove: GmRemoveValueChangeListener | null): GmValueChange {
   return {
     subscribe(name, listener, onError = () => {}) {
@@ -100,7 +98,7 @@ function valueChangeOf(add: GmAddValueChangeListener, remove: GmRemoveValueChang
         },
       );
       return () => {
-        // Unsubscribing is best effort (usually during unload): a failing remove is swallowed.
+        // 取消订阅尽力而为（通常发生在页面卸载时）：移除失败时忽略错误。
         if (remove) pending.then((id) => id !== null && remove(id)).catch(() => {});
       };
     },
@@ -112,12 +110,12 @@ function modernGlobal(): GmModernApi | null {
 }
 
 /**
- * Resolves the manager API once. Legacy `GM_*` functions take precedence over
- * `GM.*` methods, matching what each script did before the adapter existed.
+ * 解析一次脚本管理器 API。旧版 `GM_*` 函数优先于 `GM.*` 方法，
+ * 与各脚本在引入适配器之前的行为保持一致。
  *
- * Overrides: `gmGetValue`, `gmSetValue`, `gmAddValueChangeListener`,
- * `gmRemoveValueChangeListener`, `gmRegisterMenuCommand`, `gmXmlhttpRequest`,
- * `gmDownload`, and `gm` for the modern object.
+ * 可通过覆盖项传入：`gmGetValue`、`gmSetValue`、`gmAddValueChangeListener`、
+ * `gmRemoveValueChangeListener`、`gmRegisterMenuCommand`、`gmXmlhttpRequest`、
+ * `gmDownload`，以及对应新版对象的 `gm`。
  */
 function resolveGmApi(overrides: GmOverrides = {}): GmApi {
   const legacy = legacyGlobals();
@@ -145,7 +143,7 @@ function resolveGmApi(overrides: GmOverrides = {}): GmApi {
     xmlHttpRequest:
       pickFunction(overrides.gmXmlhttpRequest, legacy.xmlHttpRequest) ||
       bindModern(gm, 'xmlHttpRequest', 'xmlhttpRequest'),
-    // Legacy only: GM.download does not share GM_download's callback contract.
+    // 仅支持旧版接口：GM.download 与 GM_download 的回调契约不同。
     download: pickFunction(overrides.gmDownload, legacy.download),
   };
 }

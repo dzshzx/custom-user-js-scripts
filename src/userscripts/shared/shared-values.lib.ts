@@ -1,20 +1,19 @@
-// Plain-value helpers shared across userscripts: type guards, valibot
-// coercion and error text extraction.
+// 跨用户脚本共用的纯值辅助函数：类型判断、valibot 类型转换与错误文本提取。
 import * as v from 'valibot';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-// Missing keys still run through the transform, so defaults apply uniformly.
+// 缺失字段同样经过转换函数处理，以统一应用默认值。
 const coerce = <T>(transform: (value: unknown) => T) =>
   v.pipe(
     v.optional(v.unknown(), () => undefined),
     v.transform(transform),
   );
 
-// Error text that never throws: Error, string, null-prototype objects and
-// Tampermonkey's {id, error, details} all yield a readable message.
+// 永不抛错的错误文本提取：Error、字符串、无原型对象以及
+// Tampermonkey 的 {id, error, details} 都能得到可读信息。
 function errorMessage(error: unknown): string {
   try {
     if (error instanceof Error) return error.message;

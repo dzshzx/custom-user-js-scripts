@@ -86,8 +86,8 @@ function mountIcons(container: ParentNode) {
   }
 }
 
-// Widget expansion is pointer-dependent: coarse pointers (touch) toggle via
-// click instead of hover. Kept here so entry and layout share one probe.
+// 浮窗展开方式取决于指针类型：粗指针（触屏）通过点击而非悬停切换。
+// 放在此处以便入口脚本与布局逻辑共用同一探测。
 function isCoarsePointer(windowObject: Window | null | undefined = globalThis.window): boolean {
   try {
     const matchMedia = windowObject?.matchMedia;
@@ -95,7 +95,7 @@ function isCoarsePointer(windowObject: Window | null | undefined = globalThis.wi
       return Boolean(matchMedia.call(windowObject, '(hover: none), (pointer: coarse)').matches);
     }
   } catch {
-    // Fall through to the hover-capable default.
+    // 回退到支持悬停的默认行为。
   }
   return false;
 }
@@ -121,7 +121,7 @@ function createPageAssistantDialogContract(adapters: DialogContractAdapters) {
     unlockerDrag: 'unlocker-drag',
     unlockerBeforeUnload: 'unlocker-beforeunload',
   } as const;
-  // Unlocker form checkboxes and the setting field each one edits.
+  // 限制解除表单的复选框及各自修改的设置字段。
   const unlockerFields: ReadonlyArray<readonly [string, 'enabled' | UnlockerOption]> = [
     [roles.unlockerEnabled, 'enabled'],
     [roles.unlockerSelection, 'allowSelection'],
@@ -163,8 +163,8 @@ function createPageAssistantDialogContract(adapters: DialogContractAdapters) {
     return dialogNode?.querySelector<HTMLInputElement>(roleSelector(role))?.checked === true;
   }
 
-  // The custom interval field starts from the active rule's interval, or the default,
-  // shown in whole minutes when it divides evenly and in seconds otherwise.
+  // 自定义间隔输入框以当前生效规则的间隔（或默认间隔）初始化，
+  // 能整除分钟时以整分钟显示，否则以秒显示。
   function initialCustomInterval(input: DialogViewModelInput): DialogViewModel['customInterval'] {
     const defaultInterval = input.activeRefreshMatch?.setting.intervalMs || defaultIntervalMs;
     const customInterval: DialogViewModel['customInterval'] =
@@ -205,8 +205,8 @@ function createPageAssistantDialogContract(adapters: DialogContractAdapters) {
     };
   }
 
-  // The status lines are the only dialog text that follows live state, so a
-  // countdown or settings change can refresh them without a rebuild.
+  // 状态行是对话框中唯一跟随实时状态变化的文本，
+  // 以便在倒计时或设置变更时直接刷新而不必重建整棵 DOM。
   function applyStatusTexts(dialogNode: HTMLElement, model: DialogViewModel) {
     const textByRole = [
       [roles.status, model.statusText],
@@ -280,9 +280,8 @@ function createWidgetElement({ documentObject, model }: WidgetElementOptions): W
   if (!model) throw new Error(`${LIB_NAME}: widget model is required.`);
 
   const enabled = model.enabled !== false;
-  // The countdown text updates every second, so it is aria-hidden; a separate
-  // visually-hidden status node announces only lifecycle changes
-  // (enabled/paused/resumed/disabled) with a full sentence.
+  // 倒计时文本每秒更新，因此设为 aria-hidden；另设视觉隐藏的状态节点，
+  // 仅在生命周期变更（启用/暂停/恢复/停用）时播报完整句子。
   const widget = documentObject.createElement('section');
   widget.className = enabled ? 'part-widget' : 'part-widget is-idle';
   widget.innerHTML = `

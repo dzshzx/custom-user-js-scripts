@@ -1203,7 +1203,7 @@ ${root} :focus-visible {
       valueChange,
       registerMenuCommand: pickFunction(overrides.gmRegisterMenuCommand, legacy.registerMenuCommand) || bindModern(gm, "registerMenuCommand"),
       xmlHttpRequest: pickFunction(overrides.gmXmlhttpRequest, legacy.xmlHttpRequest) || bindModern(gm, "xmlHttpRequest", "xmlhttpRequest"),
-      // Legacy only: GM.download does not share GM_download's callback contract.
+      // 仅支持旧版接口：GM.download 与 GM_download 的回调契约不同。
       download: pickFunction(overrides.gmDownload, legacy.download)
     };
   }

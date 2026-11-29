@@ -1,55 +1,53 @@
-// One JSON value kept in userscript manager storage first, with page
-// localStorage as fallback (and optionally as a mirror). The
-// store owns the "which backend answered" bookkeeping, and `update` owns the
-// read-modify-write rule that a value derived from the fallback never
-// overwrites the GM copy. It never throws on reads; a write throws only when
-// neither backend accepts it.
+// 优先保存在用户脚本管理器存储中的单个 JSON 值，并以页面 localStorage
+// 作为后备（可选同时镜像写入）。本 store 负责记录当前应答的存储后端，
+// `update` 遵循「读取-修改-写入」规则：基于后备存储推导的值绝不覆盖 GM 副本。
+// 读取从不抛错；仅当两个后端均写入失败时才抛出异常。
 import { resolveGmApi } from '../shared/shared-gm.lib.ts';
 import type { GmApi, GmOverrides } from '../shared/shared-gm.lib.ts';
 
 export type GmFirstBackend = 'gm' | 'localStorage';
 
 export interface GmFirstJsonStoreOptions<T> extends GmOverrides {
-  /** Prefix of every warning. */
+  /** 每条警告信息的前缀。 */
   scriptName: string;
-  /** What the warnings call the value, such as 'settings' or 'archive'. */
+  /** 警告信息中对数据的称呼，例如 'settings' 或 'archive'。 */
   subject: string;
-  /** GM storage key. */
+  /** GM 存储键名。 */
   key: string;
-  /** localStorage key; without one the store has no localStorage side. */
+  /** localStorage 键名；未提供时 store 不启用 localStorage 侧。 */
   fallbackKey?: string;
-  /** Defaults to globalThis.localStorage. */
+  /** 默认使用 globalThis.localStorage。 */
   localStorage?: Pick<Storage, 'getItem' | 'setItem'>;
-  /** Applied to the raw value read from either backend; defaults to identity. */
+  /** 应用于从任一后端读取的原始值；默认原样返回。 */
   normalize?: (raw: unknown) => T;
-  /** Also copy every successful GM write to localStorage. */
+  /** 是否同时将每次成功的 GM 写入镜像到 localStorage。 */
   mirror?: boolean;
-  /** When given, same-origin `storage` events for the fallback key are reported. */
+  /** 若提供，则监听同源下针对后备键名的 `storage` 事件。 */
   eventTarget?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null;
-  /** Defaults to globalThis.console. */
+  /** 默认使用 globalThis.console。 */
   logger?: Pick<Console, 'warn'>;
 }
 
 export interface GmFirstReadResult<T> {
-  /** Which backend answered; 'none' when neither could be read. */
+  /** 实际应答的后端；两者均无法读取时为 'none'。 */
   backend: GmFirstBackend | 'none';
-  /** Null when backend is 'none'. */
+  /** backend 为 'none' 时为 null。 */
   value: T | null;
 }
 
 export interface GmFirstWriteResult {
   backend: GmFirstBackend;
-  /** The GM write succeeded but the localStorage mirror did not. */
+  /** GM 写入成功但 localStorage 镜像失败时为 true。 */
   mirrorDegraded: boolean;
 }
 
 export interface GmFirstCurrent<T> extends GmFirstReadResult<T> {
-  /** The localStorage copy, read on demand; null when unavailable. */
+  /** 按需读取的 localStorage 副本；不可用时为 null。 */
   fallback(): T | null;
 }
 
 export interface GmFirstUpdateResult<T> extends GmFirstReadResult<T> {
-  /** Present when the transform returned a value and it was written. */
+  /** 转换函数返回了值且写入成功时存在。 */
   written?: GmFirstWriteResult;
 }
 
@@ -65,12 +63,11 @@ export interface GmFirstJsonStore<T> {
   read(): Promise<GmFirstReadResult<T>>;
   write(value: T): Promise<GmFirstWriteResult>;
   /**
-   * Read-modify-write. The transform returns the value to store, or undefined
-   * to store nothing. A value derived while GM storage was failing is written
-   * to localStorage only, so it never overwrites the GM copy.
+   * 读取-修改-写入。转换函数返回待保存的值，或返回 undefined 表示不保存。
+   * 在 GM 存储失败期间推导出的值只会写入 localStorage，绝不覆盖 GM 副本。
    */
   update(transform: (current: GmFirstCurrent<T>) => T | undefined): Promise<GmFirstUpdateResult<T>>;
-  /** Returns an unsubscribe function that never throws. */
+  /** 返回永不抛错的取消订阅函数。 */
   subscribe(listener: (change: GmFirstChange) => void): () => void;
 }
 
@@ -89,8 +86,8 @@ function createGmFirstJsonStore<T>(options: GmFirstJsonStoreOptions<T>): GmFirst
     logger = globalThis.console,
   } = options;
   const warn = (message: string, error: unknown) => logger?.warn?.(`${scriptName}: ${message}`, error);
-  // Resolved lazily and kept once found, so a manager API that shows up after
-  // construction is still picked up without re-probing on every call.
+  // 延迟解析并在找到后缓存，确保构造之后才就绪的管理器 API 仍能被识别，
+  // 同时避免每次调用都重新探测。
   let resolved: GmApi | null = null;
   const gmApi = () => {
     if (!resolved?.getValue || !resolved.setValue) resolved = resolveGmApi(options);
@@ -122,8 +119,8 @@ function createGmFirstJsonStore<T>(options: GmFirstJsonStoreOptions<T>): GmFirst
     return normalize(await getValue(key, null));
   }
 
-  // `gmFailed` separates "GM storage threw" from "GM storage is absent": only
-  // the former makes a later write-back unsafe for the GM copy.
+  // `gmFailed` 用于区分「GM 存储抛错」与「GM 存储缺失」：
+  // 仅前者会导致后续回写覆盖 GM 副本时存在风险。
   async function readWithSource(): Promise<GmFirstReadResult<T> & { gmFailed: boolean }> {
     let gmFailed = false;
     const { getValue } = gmApi();
@@ -221,7 +218,7 @@ function createGmFirstJsonStore<T>(options: GmFirstJsonStoreOptions<T>): GmFirst
         try {
           cleanup();
         } catch {
-          /* unsubscribing is best effort during unload */
+          /* 卸载阶段取消订阅尽力而为 */
         }
       }
     };

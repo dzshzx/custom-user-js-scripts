@@ -62,8 +62,7 @@ import type { WidgetPosition } from './web-page-assistant-storage.lib.ts';
     scriptName: SCRIPT_NAME,
     settingsContract: PageAssistantSettings,
     storageKey: STORAGE_KEY,
-    // Each site keeps its own widget position so it can be moved off one
-    // site's corner controls without moving it everywhere else.
+    // 每个站点独立保存浮窗位置，以免在一处移开站点角落控件时影响其他所有站点。
     widgetPositionKey: `${WIDGET_POSITION_KEY}:${keys.siteKey}`,
     fallbackStorageKey: `__${STORAGE_KEY}`,
     fallbackWidgetPositionKey: `__${WIDGET_POSITION_KEY}`,

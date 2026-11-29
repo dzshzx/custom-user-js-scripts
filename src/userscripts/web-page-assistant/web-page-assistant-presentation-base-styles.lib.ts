@@ -8,15 +8,14 @@ export interface AssistantStyleOptions {
   styleId: string;
 }
 
-// Returns the remover from ensureStyle: a no-op when the style already exists.
+// 返回 ensureStyle 的移除函数：样式已存在时为空操作。
 function installAssistantBaseStyles({ documentObject, rootId, styleId }: AssistantStyleOptions): () => void {
   if (!documentObject || !rootId || !styleId) {
     throw new Error(`${LIB_NAME}: documentObject, rootId, and styleId are required.`);
   }
 
-  // WPA tokens bridge the shared widget kit tokens (--wk-*) injected on the
-  // same root by buildTokenCss; theme flips via [data-wk-theme="dark"] set by
-  // applyTheme. Only derivatives without a --wk-* counterpart stay local.
+  // WPA token 桥接通过 buildTokenCss 注入到同一根节点的共享组件套件 token（--wk-*）；
+  // 主题通过 applyTheme 设置的 [data-wk-theme="dark"] 切换。仅保留没有对应 --wk-* 的局部衍生变量。
   const cssText = `
 	      #${rootId} {
 	        position: fixed;
@@ -111,8 +110,8 @@ function installAssistantBaseStyles({ documentObject, rootId, styleId }: Assista
       opacity: 0.55;
     }
 
-    /* The box is the round button. Only the button, the expanded pill and the
-       open panel take the pointer, so host controls around them stay clickable. */
+    /* 容器仅包住圆形按钮。只有按钮、展开后的胶囊条与打开的面板接收指针事件，
+       周围的宿主页面控件仍可正常点击。 */
     #${rootId} .part-widget {
       position: fixed;
       width: 40px;
@@ -120,7 +119,7 @@ function installAssistantBaseStyles({ documentObject, rootId, styleId }: Assista
       pointer-events: none;
     }
 
-    /* On the left half of the screen the pill grows to the right. */
+    /* 位于屏幕左半侧时，胶囊条向右展开。 */
     #${rootId} .part-widget[data-part-side="left"] .part-widget-button {
       right: auto;
       left: 0;
@@ -176,8 +175,8 @@ function installAssistantBaseStyles({ documentObject, rootId, styleId }: Assista
       cursor: grabbing;
     }
 
-    /* Expanded, the pill hugs the icon and countdown instead of a fixed
-       width; idle has no countdown, so it stays the round dot. */
+    /* 展开后胶囊条随图标与倒计时自适应宽度，而非固定宽度；
+       空闲态没有倒计时，保持圆点外观。 */
     #${rootId} .part-widget.is-expanded .part-widget-button {
       justify-content: flex-start;
 	        gap: 8px;
@@ -256,10 +255,9 @@ function installAssistantBaseStyles({ documentObject, rootId, styleId }: Assista
       transform: translateY(0) scale(1);
     }
 
-    /* Expanded, this strip spans the gap and the whole row the button and
-       pill sit in (button height plus 1px for fractional panel heights), so a
-       cursor moving from either to the panel at any angle never leaves the
-       widget. The button paints above it and keeps its own clicks. */
+    /* 展开后该伪元素覆盖按钮与面板之间的间隙以及按钮和胶囊条所在整行
+       （按钮高度加 1px 以容忍小数像素高度），使光标从按钮或胶囊条以任意角度
+       移向面板时都不会离开组件范围。按钮层级在其上方，保留自身点击响应。 */
     #${rootId} .part-widget-panel::before {
       content: "";
       position: absolute;

@@ -1,4 +1,4 @@
-// Promise with its resolve/reject exposed, for tests that settle work by hand.
+// 将 resolve/reject 暴露出来的 Promise，供测试手动控制异步完成时机。
 export function deferred() {
   let resolve;
   let reject;
@@ -9,5 +9,5 @@ export function deferred() {
   return { promise, resolve, reject };
 }
 
-// Lets pending timers and microtasks run; ms > 0 waits that long.
+// 让挂起的定时器与微任务执行；ms > 0 时等待对应毫秒数。
 export const flush = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));

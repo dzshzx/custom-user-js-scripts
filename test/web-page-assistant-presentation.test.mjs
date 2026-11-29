@@ -38,10 +38,10 @@ test('idle widget is a dimmed dot whose button opens settings', { skip: domSkip 
   assert.ok(widget.classList.contains('is-idle'));
   assert.equal(widgetButton.dataset.partAction, 'open-settings');
   assert.equal(widgetButton.getAttribute('aria-label'), '自动刷新未启用，打开设置');
-  // No live countdown nodes at all when idle.
+  // 空闲态不包含任何实时倒计时节点。
   assert.equal(countdownNodes.length, 0);
   assert.ok(statusNode);
-  // The panel keeps the summary plus the settings entry, but no pause/disable.
+  // 面板保留摘要与设置入口，但不包含暂停/停用按钮。
   assert.ok(widget.querySelector('[data-part-role="widget-summary"]'));
   assert.ok(widget.querySelector('.part-widget-panel [data-part-action="open-settings"]'));
   assert.equal(widget.querySelector('[data-part-action="toggle-pause"]'), null);

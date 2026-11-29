@@ -118,7 +118,7 @@ test('widget position is kept per site and ignores the old shared position', asy
       }),
     );
 
-  // A site never dragged on has no position, so the view uses its default corner.
+  // 从未拖拽过的站点没有保存位置，因此视图会使用默认角落位置。
   assert.equal(await port('a.test').readWidgetPosition(), null);
   assert.deepEqual(await port('a.test').writeWidgetPosition({ left: 5, top: 6 }), { left: 5, top: 6 });
   assert.deepEqual(writes, ['position:a.test']);

@@ -10,13 +10,13 @@ const runnerScript = path.join(repoRoot, 'scripts/run-tests.mjs');
 const workspaces = [];
 after(() => Promise.all(workspaces.map((workspace) => rm(workspace, { recursive: true, force: true }))));
 
-// Runs the full test entry in a directory holding only the given test files.
-// nodeOptions, when given, replaces the inherited NODE_OPTIONS.
+// 在仅包含指定测试文件的临时目录中运行完整测试入口。
+// 传入 nodeOptions 时替换继承自父进程的 NODE_OPTIONS。
 async function runSuite(files, nodeOptions) {
   const workspace = await mkdtemp(path.join(tmpdir(), 'run-tests-'));
   workspaces.push(workspace);
   await Promise.all(Object.entries(files).map(([name, content]) => writeFile(path.join(workspace, name), content)));
-  // NODE_TEST_CONTEXT marks a node:test child process; the nested runner must report as a top-level run.
+  // NODE_TEST_CONTEXT 标记了 node:test 子进程；嵌套运行的测试器必须按顶层运行的方式汇总输出。
   const { NODE_TEST_CONTEXT: _context, NODE_OPTIONS: inherited, ...env } = process.env;
   const options = nodeOptions ?? inherited;
   if (options !== undefined) env.NODE_OPTIONS = options;
@@ -52,8 +52,7 @@ test('full test entry passes when every result passes', async () => {
   assert.deepEqual(JSON.parse(result.stdout.trim()), { pass: 1, fail: 0, skip: 0, todo: 0 });
 });
 
-// The test file passes only when NODE_OPTIONS holds the JSX loader exactly once
-// and keeps the expected other options.
+// 仅当 NODE_OPTIONS 恰好包含一次 JSX 加载器且保留预期的其他选项时，该测试文件才通过。
 const loaderSuite = (otherOptions) => ({
   'loader.test.mjs': `import test from 'node:test';
 import assert from 'node:assert/strict';

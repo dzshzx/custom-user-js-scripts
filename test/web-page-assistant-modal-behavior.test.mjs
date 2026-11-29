@@ -5,8 +5,8 @@ import path from 'node:path';
 import { createDomWindow, domSkip } from './helpers/dom-env.mjs';
 import { flush } from './helpers/async.mjs';
 
-// Dist-level behavior tests: the dialog/modal wiring lives in the entry IIFE,
-// so these drive the built userscript in a DOM instead of importing libs.
+// 产物级行为测试：对话框/模态框接线逻辑位于入口 IIFE 中，
+// 因此直接在 DOM 中运行构建后的用户脚本，而非导入 lib 模块。
 const distPath = path.resolve(import.meta.dirname, '../dist/web-page-assistant.user.js');
 const distSource = await readFile(distPath, 'utf8');
 
@@ -30,8 +30,8 @@ async function boot({ gmSetValue, localStorageStub, seedFallbackSettings, clock 
   pageContent.id = 'page-content';
   window.document.body.append(pageContent);
   if (gmSetValue) window.GM_setValue = gmSetValue;
-  // happy-dom ignores setItem patching on its Storage instance, so the stub
-  // must replace the whole localStorage before the script captures it.
+  // happy-dom 会忽略对其 Storage 实例的 setItem 补丁，
+  // 因此在脚本捕获引用前必须整体替换 localStorage。
   if (localStorageStub) {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -72,15 +72,14 @@ test('dialog traps Tab focus, closes on Escape, inerts the page, and returns foc
   button.click();
   await flush();
 
-  // Tab containment and page inertness come from the native modal <dialog>;
-  // real focus behavior is covered by the Chromium acceptance test.
+  // Tab 焦点限制与页面惰性由原生模态 <dialog> 提供；真实焦点行为由 Chromium 验收测试覆盖。
   const dialog = dialogOf(root);
   assert.equal(dialog.tagName, 'DIALOG');
   assert.equal(dialog.open, true);
   assert.equal(pageContent.hasAttribute('inert'), false, 'page inertness is left to the platform');
   assert.ok(dialog.contains(window.document.activeElement));
 
-  // Escape arrives as the native `cancel` event and closes through the same path as the close button.
+  // Escape 以原生 `cancel` 事件到达，并走与关闭按钮相同的关闭路径。
   const cancel = new window.Event('cancel', { cancelable: true });
   dialog.dispatchEvent(cancel);
   await flush();
@@ -116,7 +115,7 @@ test('a rebuilt dialog puts focus back on the focused field or tab button', { sk
   const { window, root } = await boot();
   root.querySelector('.part-widget-button').click();
   await flush();
-  // Changing the scope rebuilds the dialog without moving focus to the radio.
+  // 切换范围会重建对话框，且不会将焦点移回单选按钮。
   const rebuildAfterFocusing = async (selector) => {
     const dialog = dialogOf(root);
     dialog.querySelector(selector).focus();
@@ -161,10 +160,9 @@ test('write actions show a pending state while storage is in flight', { skip: do
         resolveWrite = resolve;
       }),
   });
-  // Saving the preset below activates a refresh, which starts a *real*
-  // happy-dom setInterval (no fake clock installed here). Dispose it the
-  // same way a real page unload would, or happy-dom's own iteration cap
-  // only clears it after ~30 real seconds, stalling the whole file.
+  // 下方保存预设会激活刷新，从而启动一个*真实的* happy-dom setInterval（此处未安装模拟时钟）。
+  // 需像真实页面卸载那样销毁它，否则 happy-dom 自带的迭代上限会在约 30 秒实际时间后才清除它，
+  // 从而拖慢整个测试文件。
   try {
     root.querySelector('.part-widget-button').click();
     await flush();
@@ -179,7 +177,7 @@ test('write actions show a pending state while storage is in flight', { skip: do
     resolveWrite();
     await flush(10);
 
-    // The dialog re-rendered with the confirmation message and the widget went live.
+    // 对话框已携带确认消息重绘，浮窗也已启用。
     assert.match(
       dialogOf(root).querySelector('[data-part-role="message"]').textContent,
       /已保存到当前页面：每 30 秒 刷新一次。/,
@@ -202,12 +200,10 @@ test('pause and resume announce a full status sentence through the live region',
       unlocker: { pages: {}, sites: {} },
     },
   });
-  // This boot leaves an active refresh scheduled, which starts a *real*
-  // happy-dom setInterval (no fake clock is installed here, unlike the
-  // "countdown ticks" test below). Left running, happy-dom's own
-  // maxIntervalIterations cap only clears it after ~30 real seconds,
-  // stalling the whole file. Dispose it the same way a real page unload
-  // would, mirroring the "persisted pagehide" test's exit event.
+  // 此启动配置会留下已调度的活动刷新，从而启动一个*真实的* happy-dom setInterval
+  // （此处不像下方的「countdown ticks」测试那样使用模拟时钟）。若放任运行，happy-dom 的
+  // maxIntervalIterations 上限会在约 30 秒实际时间后才清除它，拖慢整个测试文件。
+  // 需像真实页面卸载那样通过退出事件销毁它（与「persisted pagehide」测试一致）。
   try {
     const statusNode = root.querySelector('[data-part-role="widget-status"]');
     assert.match(statusNode.textContent, /当前页面自动刷新已启用，每 30 秒 刷新一次。/);
@@ -229,7 +225,7 @@ test('pause and resume announce a full status sentence through the live region',
 test('a failed write restores the button and surfaces the error reason', { skip: domSkip }, async () => {
   const { root } = await boot({
     gmSetValue: () => Promise.reject(new Error('GM quota exceeded')),
-    // The localStorage fallback also fails, so the write propagates.
+    // localStorage 后备存储也失败，因此写入错误继续向上传播。
     localStorageStub: {
       getItem: () => null,
       setItem: () => {
@@ -249,8 +245,7 @@ test('a failed write restores the button and surfaces the error reason', { skip:
   assert.equal(preset.textContent, '30 秒');
   const message = dialogOf(root).querySelector('[data-part-role="message"]');
   assert.equal(message.dataset.tone, 'error');
-  // The GM failure is logged and falls back; the surfaced reason is the
-  // fallback write that ultimately propagated.
+  // GM 写入失败会被记录并回退；最终上抛并显示的是后备存储写入抛出的原因。
   assert.match(message.textContent, /操作失败：设置保存失败。fallback full/);
 });
 

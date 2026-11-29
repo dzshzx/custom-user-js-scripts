@@ -10,8 +10,8 @@ import { readUserscriptInventory } from './lib/userscript-inventory.mjs';
 import { worktreeSource, refSource } from './lib/userscript-sources.mjs';
 
 const DEFAULT_BASE_REF = 'origin/master';
-// Install identities retired on purpose, read from the target. Only a listed
-// script may disappear, and only after its final version is the baseline.
+// 从目标中读取刻意停用的安装标识列表。只有列表中的脚本允许消失，
+// 且仅在其最终版本已作为基线发布之后。
 const RETIRED_LIST = 'retired-userscripts.json';
 
 function usage() {
@@ -34,9 +34,8 @@ function fail(message) {
   throw new Error(message);
 }
 
-// Releases use plain MAJOR.MINOR.PATCH: semver.valid also accepts a leading "v"
-// and returns a prerelease-bearing or build-bearing version differently, so
-// only a string that round-trips unchanged without prerelease counts.
+// 正式版本采用纯 MAJOR.MINOR.PATCH 格式：semver.valid 也会接受前导 "v"，
+// 且对含预发布或构建标记的版本处理不同，因此仅认可无预发布标记且能原样往返的字符串。
 function parseVersion(value, label, issues) {
   const version = semver.parse(value);
   if (!version || version.version !== value || version.prerelease.length > 0) {
@@ -62,8 +61,8 @@ function transitionKind(baseline, target, namespace, issues) {
 async function readVersions(source, label) {
   const inventory = await readUserscriptInventory(source);
   const versions = new Map();
-  // Release requires complete owners and identity/version parity. Dist freshness
-  // remains the build/lint gate; URL policy does not alter the version plan.
+  // 发布要求元信息归属完整且标识与版本一致。dist 是否最新仍由构建与检查阶段校验；
+  // URL 策略不影响版本计划。
   const releaseIssues = new Set([
     'read-failed',
     'missing-file',
@@ -92,7 +91,7 @@ async function readVersions(source, label) {
   return { versions, issues };
 }
 
-// Missing list = nothing retired; anything present must be well-formed.
+// 缺少列表即视为无停用脚本；若存在则必须格式合法。
 async function readRetired(source, label, issues) {
   let text;
   try {
@@ -147,7 +146,7 @@ async function buildVersionPlan({
   return { issues, transitions };
 }
 
-// One transition per install identity in either set, sorted by identity; problems go to issues.
+// 为基线或目标集合中的每个安装标识生成一条变更记录，按标识排序；发现的问题记入 issues。
 function collectTransitions(baselineState, targetState, retired, baseRef, issues) {
   const identities = new Set([...baselineState.versions.keys(), ...targetState.versions.keys()]);
   const transitions = [];
@@ -175,7 +174,7 @@ function collectTransitions(baselineState, targetState, retired, baseRef, issues
   return transitions;
 }
 
-// Consumes the value after --target and records it as one INSTALL_IDENTITY=VERSION override.
+// 消费 --target 后的参数值，并将其记录为一条 INSTALL_IDENTITY=VERSION 覆盖项。
 function readTargetOverride(args, options) {
   const value = args.shift() || fail('--target requires INSTALL_IDENTITY=VERSION');
   const separator = value.lastIndexOf('=');
@@ -186,7 +185,7 @@ function readTargetOverride(args, options) {
   options.targetOverrides.set(namespace, version);
 }
 
-// Rejects an unknown command and option combinations the command does not accept.
+// 拒绝未知命令以及当前命令不支持的选项组合。
 function validateCommandOptions(command, options) {
   if (!['plan', 'check'].includes(command)) fail(`unknown command: ${command}`);
   if (command === 'check' && !options.targetRef) fail('check requires --target-ref');
@@ -194,7 +193,7 @@ function validateCommandOptions(command, options) {
     fail('check reads actual target metadata and does not accept --target overrides');
 }
 
-// Applies one option to options, consuming its value from args when it takes one.
+// 将单个选项应用到 options；若该选项需要参数值，则从 args 中消费。
 function readOption(arg, args, options) {
   if (arg === '--base-ref') options.baseRef = args.shift() || fail('--base-ref requires a value');
   else if (arg === '--target-ref') options.targetRef = args.shift() || fail('--target-ref requires a value');

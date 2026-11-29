@@ -73,11 +73,9 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
-// Settings and applied capabilities have one owner. Only persisted commands
-// and refreshes from storage enter the FIFO; pause remains available while a
-// storage write is pending. Every write is applied to the latest stored
-// settings, so other tabs' saves survive; their change events refresh the
-// in-memory copy between writes.
+// 设置与已生效能力由单一所有者管理。仅需持久化的命令与来自存储的刷新进入 FIFO 队列；
+// 在存储写入等待期间仍可执行暂停操作。每次写入都基于最新存储的设置计算，
+// 从而保留其他标签页保存的修改；它们的变更事件则会在写入间隙刷新内存副本。
 function createWebPageAssistantSession({
   keys,
   storage,
@@ -88,7 +86,7 @@ function createWebPageAssistantSession({
   onChange = () => {},
 }: WebPageAssistantSessionOptions): WebPageAssistantSession {
   let settings = Settings.emptySettings();
-  // Snapshot copy of settings, cloned once per change instead of per countdown tick.
+  // 设置快照副本，仅在设置变更时克隆一次，而非每次倒计时滴答都克隆。
   let settingsSnapshot: Settings.Settings = clone(settings);
   let lifecycle: SessionLifecycle = 'idle';
   let startError: string | null = null;
@@ -129,7 +127,7 @@ function createWebPageAssistantSession({
     try {
       onChange(getState(), { kind, area });
     } catch {
-      /* observers cannot fail commands */
+      /* 观察者不能导致命令失败 */
     }
   }
   function result(
@@ -139,7 +137,7 @@ function createWebPageAssistantSession({
   ): SessionResult {
     return { ok: !code, code, persisted, scope, state: getState() };
   }
-  // Applies the current settings to one capability; throws when the capability rejects them.
+  // 将当前设置应用到单个能力模块；该能力拒绝设置时抛错。
   function applyCapability(capability: SessionArea) {
     if (capability === 'refresh') {
       runtime.restart(Settings.resolveActiveRefreshSetting(settings, keys));
@@ -150,7 +148,7 @@ function createWebPageAssistantSession({
     unlocker.install(match?.setting);
     appliedUnlocker = match;
   }
-  // Records why a capability failed to apply and switches that capability off.
+  // 记录能力应用失败的原因并关闭该能力。
   function failCapability(capability: SessionArea, error: unknown) {
     applicationErrors[capability] = errorMessage(error);
     if (capability === 'refresh') {
@@ -161,7 +159,7 @@ function createWebPageAssistantSession({
     try {
       unlocker.uninstall();
     } catch {
-      /* preserve the original application error */
+      /* 保留最初的应用错误 */
     }
   }
   function apply(area: SessionChangeArea): 'application-failed' | null {
@@ -207,7 +205,7 @@ function createWebPageAssistantSession({
         if ((lifecycle as SessionLifecycle) === 'ready') adoptStoredSettings(latest);
       })
       .catch(() => {
-        /* keep the current copy; the next write rereads storage */
+        /* 保留当前内存副本；下次写入时会重新读取存储 */
       });
   }
   function handleStorageChange() {
@@ -222,7 +220,7 @@ function createWebPageAssistantSession({
     try {
       unsubscribeStorage = storage.subscribeSettings?.(handleStorageChange) || null;
     } catch {
-      /* change events only shorten staleness; writes still reread storage */
+      /* 变更事件仅用于缩短陈旧时间；写入时仍会重新读取存储 */
     }
     const initialize = async () => {
       try {
@@ -245,7 +243,7 @@ function createWebPageAssistantSession({
     startPromise = Promise.race([initialize(), disposed.then(() => result('disposed'))]);
     return startPromise;
   }
-  // The settings update a write command asks for; null when its payload is invalid or its type is not a write.
+  // 根据写入命令生成对应的设置变更函数；负载无效或命令非写入类型时返回 null。
   function settingsChangeFor(
     command: SessionCommand,
     scope: Settings.Scope,
@@ -271,14 +269,14 @@ function createWebPageAssistantSession({
         return null;
     }
   }
-  // The scope a write command targets; disable-active targets the scope of the active refresh match.
+  // 写入命令的目标范围；disable-active 针对当前生效刷新匹配项的范围。
   function commandScope(command: SessionCommand): Settings.Scope {
-    // Cast only names the expected shape; write validates it before use.
+    // 类型断言仅标明预期结构；write 会先校验后再使用。
     return (
       command.type === 'disable-active' ? runtime.getState().activeMatch?.scope : (command as { scope?: unknown }).scope
     ) as Settings.Scope;
   }
-  // Stores a validated change, then applies every area whose match changed and always the commanded one.
+  // 持久化校验后的变更，随后应用所有匹配项发生变化的区域（且必定应用命令指定区域）。
   async function persistChange(
     change: (latest: Settings.Settings) => Settings.Settings,
     area: SessionArea,
@@ -291,7 +289,7 @@ function createWebPageAssistantSession({
       if ((lifecycle as SessionLifecycle) === 'disposed') return result('disposed');
       return { ...result('storage-failed'), message: errorMessage(error) };
     }
-    // Other tabs' changes arrive with this write.
+    // 其他标签页的变更会随此次写入一并汇入。
     const applied = combinedArea([...new Set([area, ...changedAreas(settings, next)])]);
     commitSettings(next);
     if ((lifecycle as SessionLifecycle) === 'disposed') return result('disposed', true, scope);
@@ -316,7 +314,7 @@ function createWebPageAssistantSession({
       runtime.togglePause();
       return Promise.resolve(result());
     }
-    // Capture caller input now, but derive the next settings at execution time.
+    // 立即捕获调用方输入，但在队列实际执行时再基于最新设置推导下一份设置。
     const captured: SessionCommand = JSON.parse(JSON.stringify(command || {}));
     let started = false;
     const pending = queue.then(() => {
@@ -332,7 +330,7 @@ function createWebPageAssistantSession({
     try {
       unsubscribeStorage?.();
     } catch {
-      /* disposal still terminates the session */
+      /* 销毁阶段仍会继续终止会话 */
     }
     unsubscribeStorage = null;
     runtime.stop();
@@ -340,7 +338,7 @@ function createWebPageAssistantSession({
     try {
       unlocker.uninstall();
     } catch {
-      /* disposal still terminates the session */
+      /* 销毁阶段仍会继续终止会话 */
     }
     finishDisposed();
   }

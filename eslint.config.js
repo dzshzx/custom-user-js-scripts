@@ -2,9 +2,8 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// `_`-prefixed bindings mark deliberately unused slots (rest-omit
-// destructuring, positional callback args); best-effort catch blocks
-// may ignore the error.
+// 以下划线 `_` 开头的绑定表示刻意未使用的位置（如 rest-omit 解构、
+// 位置回调参数）；尽力而为的 catch 块可忽略错误。
 const UNUSED_VARS_OPTIONS = { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' };
 
 export default [
@@ -25,19 +24,18 @@ export default [
       'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },
-  // TypeScript sources: typescript-eslint's recommended set; `tsc --noEmit`
-  // (part of `npm run lint`) owns type checking.
+  // TypeScript 源码：采用 typescript-eslint 推荐规则集；类型检查由 `tsc --noEmit`
+  // （属于 `npm run lint` 的一部分）负责。
   ...tseslint.configs.recommended.map((config) => ({ ...config, files: ['**/*.{ts,tsx}'] })),
   {
     files: ['**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', UNUSED_VARS_OPTIONS],
-      // `interface X extends Array<Y> {}` is how a recursive JSON type stays shallow for tsc.
+      // 通过 `interface X extends Array<Y> {}` 让递归 JSON 类型在 tsc 中保持浅层展开。
       '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'with-single-extends' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
-      // typescript-eslint's eslint-recommended layer adds these two style rules
-      // for TS files only. Rewriting `var`/`let` changes the shipped bundle, so
-      // TS sources keep the same rule set the JavaScript sources had.
+      // typescript-eslint 的 eslint-recommended 规则层仅对 TS 文件开启这两条风格规则。
+      // 改写 `var`/`let` 会改变最终打包产物，因此 TS 源码沿用与 JavaScript 源码相同的规则。
       'no-var': 'off',
       'prefer-const': 'off',
     },
@@ -48,9 +46,8 @@ export default [
       globals: { ...globals.browser, ...globals.greasemonkey },
     },
   },
-  // Every linted file, tests included: inline `eslint-disable` (or any other inline
-  // config) comments are ignored, so a rule cannot be waived per line. Function
-  // complexity is Biome's check (biome.json).
+  // 所有受检文件（含测试）：忽略行内 `eslint-disable`（及其他行内配置）注释，
+  // 不允许按行豁免规则。函数复杂度检查由 Biome（biome.json）负责。
   {
     linterOptions: { noInlineConfig: true },
   },

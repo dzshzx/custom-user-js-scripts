@@ -1,7 +1,7 @@
-// Small DOM helpers shared by every userscript's mount path.
+// 各用户脚本挂载路径共用的轻量 DOM 辅助函数。
 
-// Installs a <style> once per document. A second call with the same id is a
-// no-op that returns a no-op remover, so only the installer owns the node.
+// 每个文档仅安装一次 <style> 节点。相同 id 再次调用时直接忽略，
+// 并返回空操作移除函数，确保只有首个安装方持有该节点。
 function ensureStyle(
   documentObject: Document,
   id: string,

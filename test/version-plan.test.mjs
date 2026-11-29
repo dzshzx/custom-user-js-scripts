@@ -56,7 +56,7 @@ async function retire(root, entries) {
   await writeFile(path.join(root, 'retired-userscripts.json'), JSON.stringify({ retired: entries }, null, 2) + '\n');
 }
 
-// Baseline with two published single-file scripts: Fixture 1.2.3 and Kept 0.0.1.
+// 基线包含两个已发布的单文件脚本：Fixture 1.2.3 与 Kept 0.0.1。
 async function twoScriptRepository() {
   const fixture = await fixtureRepository();
   const keptDir = path.join(fixture.root, 'src/userscripts/kept');
@@ -68,7 +68,7 @@ async function twoScriptRepository() {
   return fixture;
 }
 
-// Baseline with Kept (single file) and Fixture as an entry + dist bundle at 1.2.3.
+// 基线包含 Kept（单文件）以及作为入口 + dist 打包产物的 Fixture（1.2.3）。
 async function bundledRepository() {
   const fixture = await twoScriptRepository();
   const entry = path.join(fixture.root, 'src/userscripts/fixture/fixture.entry.ts');

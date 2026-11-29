@@ -18,7 +18,7 @@ interface ToastEntry {
 
 export interface ToastOptions {
   message?: unknown;
-  // Anything but 'success' / 'error' / 'info' falls back to 'info'.
+  // 除 'success' / 'error' / 'info' 外的值均回退为 'info'。
   tone?: string;
   duration?: number;
 }
@@ -128,9 +128,8 @@ const TOAST_CSS = `
 }
 `.trim();
 
-// Rendering is a pure function of the toast list; the imperative API below only
-// mutates that list and re-renders synchronously (preact's top-level render()
-// commits before returning), so callers still get live DOM nodes back.
+// 渲染结果纯由提示列表决定；下方的命令式 API 仅修改该列表并同步重绘
+// （preact 的顶层 render() 会在返回前完成提交），因此调用方仍能立即拿到有效 DOM 节点。
 function ToastItem({ toast }: { toast: ToastEntry }) {
   const iconName = TONE_ICONS[toast.tone];
   const iconClass = toast.tone === 'progress' ? 'wk-toast-icon wk-spin' : 'wk-toast-icon';
@@ -202,7 +201,7 @@ function createToaster({ root }: { root?: Element | null } = {}): Toaster {
   function add({ message, tone }: { message: unknown; tone: ToastTone }) {
     const id = nextId;
     nextId += 1;
-    // Oldest toasts beyond the limit are dropped immediately.
+    // 超出数量上限时立即丢弃最早的提示。
     commit([...toasts, { id, tone, message: String(message ?? ''), leaving: false }].slice(-TOAST_LIMIT));
     return id;
   }

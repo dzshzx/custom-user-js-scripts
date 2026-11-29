@@ -51,8 +51,7 @@ function pointerEvent(window, type, props = {}) {
   return Object.assign(event, { pointerId: 1, button: 0, clientX: 0, clientY: 0, ...props });
 }
 
-// Panel placement runs happy-dom's synchronous getComputedStyle, so the open
-// animation frame can land well after 16ms on a loaded machine.
+// 面板定位会触发 happy-dom 的同步 getComputedStyle，因此高负载机器上打开动画帧可能在 16ms 之后才到达。
 async function waitFor(predicate, timeoutMs = 1000) {
   const deadline = Date.now() + timeoutMs;
   while (!predicate() && Date.now() < deadline) await flushTimers(5);
@@ -126,7 +125,7 @@ test('sub-threshold pointer movement still toggles on click, drag suppresses it'
   const { window, shell } = setup();
   const button = shell.buttonEl;
 
-  // |dx| + |dy| = 3 < 4: treated as a click.
+  // |dx| + |dy| = 3 < 4：视为点击。
   button.dispatchEvent(pointerEvent(window, 'pointerdown', { clientX: 100, clientY: 100 }));
   button.dispatchEvent(pointerEvent(window, 'pointermove', { clientX: 102, clientY: 101 }));
   button.dispatchEvent(pointerEvent(window, 'pointerup', { clientX: 102, clientY: 101 }));
@@ -135,7 +134,7 @@ test('sub-threshold pointer movement still toggles on click, drag suppresses it'
 
   shell.close();
 
-  // |dx| + |dy| = 6 > 4: a drag, the trailing click is swallowed.
+  // |dx| + |dy| = 6 > 4：视为拖拽，紧随的 click 会被抑制。
   button.dispatchEvent(pointerEvent(window, 'pointerdown', { clientX: 100, clientY: 100 }));
   button.dispatchEvent(pointerEvent(window, 'pointermove', { clientX: 103, clientY: 103 }));
   button.dispatchEvent(pointerEvent(window, 'pointerup', { clientX: 103, clientY: 103 }));
@@ -153,7 +152,7 @@ test('dragging repositions, docks near the right edge and persists through stora
   const { window, shell } = setup({ storage });
   const button = shell.buttonEl;
 
-  // Default position against the 1024x768 happy-dom viewport (44px fallback size).
+  // 针对 1024x768 happy-dom 视口的默认位置（回退尺寸 44px）。
   assert.equal(button.style.top, '76px');
   assert.equal(button.style.left, '956px');
 
@@ -291,7 +290,7 @@ test(
   { skip: domSkip },
   async () => {
     const { window, shell } = setup({ panelMaxHeight: 200 });
-    // happy-dom reports a 0x0 layout viewport; floating-ui clips against it.
+    // happy-dom 默认报告 0x0 布局视口，floating-ui 会按该视口裁剪。
     Object.defineProperty(window.document.documentElement, 'clientWidth', { value: 1024 });
     Object.defineProperty(window.document.documentElement, 'clientHeight', { value: 768 });
     const { buttonEl, panelEl } = shell;
@@ -305,7 +304,7 @@ test(
       right: left + width,
       bottom: top + height,
     });
-    // happy-dom has no layout; give the button and panel real geometry.
+    // happy-dom 不做真实布局，为按钮与面板赋予实际几何尺寸。
     buttonEl.getBoundingClientRect = rect(960, 700, 44, 44);
     Object.defineProperty(panelEl, 'offsetWidth', { value: 560 });
     Object.defineProperty(panelEl, 'offsetHeight', { value: 200 });
@@ -314,7 +313,7 @@ test(
     await shell.reposition();
     assert.equal(panelEl.dataset.wkPlacement, 'above');
     assert.equal(panelEl.style.top, `${700 - 8 - 200}px`);
-    // End-aligned to the button's right edge (1004 - 560), inside the 12px margin.
+    // 与按钮右边缘对齐（1004 - 560），保持在 12px 边距内。
     assert.equal(panelEl.style.left, '444px');
 
     buttonEl.getBoundingClientRect = rect(20, 40, 44, 44);

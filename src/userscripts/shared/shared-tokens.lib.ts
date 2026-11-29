@@ -2,8 +2,7 @@ const SAFE_COLOR_PATTERN = /^[#a-zA-Z0-9(),.\s%/+-]+$/;
 const UNSAFE_SELECTOR_CHARS = /[{};<@\\]/;
 const COLOR_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 
-// Dynamic values land inside a CSS text block: reject anything that could
-// break out of a declaration or ruleset.
+// 动态值会拼入 CSS 文本块：拒绝任何可能跳出声明或规则集的内容。
 function assertSafeColor(value: unknown, name: string): string {
   const color = String(value ?? '').trim();
   if (!color || !SAFE_COLOR_PATTERN.test(color)) {
@@ -109,13 +108,13 @@ function systemPrefersDark() {
       return Boolean(matchMedia.call(globalThis.window, COLOR_SCHEME_QUERY).matches);
     }
   } catch {
-    // Fall through to the light default.
+    // 回退到默认的浅色主题。
   }
   return false;
 }
 
 export type Theme = 'light' | 'dark';
-// Host probes may answer anything; only 'light' / 'dark' count.
+// 宿主探测函数可能返回任意值；仅认可 'light' / 'dark'。
 export type HostThemeDetector = () => unknown;
 
 function resolveTheme(detectHost?: HostThemeDetector | null): Theme {
@@ -124,7 +123,7 @@ function resolveTheme(detectHost?: HostThemeDetector | null): Theme {
       const detected = detectHost();
       if (detected === 'light' || detected === 'dark') return detected;
     } catch {
-      // Host probes are best-effort; fall back to the media query.
+      // 宿主探测尽力而为；失败时回退到媒体查询。
     }
   }
   return systemPrefersDark() ? 'dark' : 'light';
@@ -135,8 +134,8 @@ export interface ApplyThemeOptions {
   observeHost?: boolean;
 }
 
-// Watches class and style changes on the root's <html>; null when there is no
-// MutationObserver or no <html> separate from the root.
+// 监听根元素对应 <html> 上的 class 与 style 变化；缺少 MutationObserver
+// 或 <html> 本身就是根元素时返回 null。
 function observeHostThemeAttributes(root: HTMLElement, onChange: () => void): MutationObserver | null {
   let observer: MutationObserver | null = null;
   try {
@@ -182,9 +181,8 @@ function applyTheme(root: HTMLElement, { detectHost, observeHost = false }: Appl
     media = null;
   }
 
-  // Hosts that signal theme through a class or inline color-scheme on
-  // <html> (e.g. chatgpt.com) never fire a media change, so watch those
-  // attributes when asked.
+  // 部分宿主通过 <html> 上的 class 或内联 color-scheme 标示主题（如 chatgpt.com），
+  // 不会触发媒体查询变化事件，因此按需监听这些属性。
   let observer: MutationObserver | null = null;
   if (observeHost) {
     observer = observeHostThemeAttributes(root, onChange);

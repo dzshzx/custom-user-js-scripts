@@ -53,7 +53,7 @@ const UnlockerSettingSchema = record({
   updatedAt: coerce(timestampOrNow),
 });
 
-// Invalid entries are dropped individually; an invalid bucket reads as empty.
+// 无效条目按条丢弃；整个分桶无效时视为空对象。
 const scopedBucket = <S extends AnySchema>(settingSchema: S) =>
   coerce((bucket): Record<string, v.InferOutput<S>> => {
     const next: Record<string, v.InferOutput<S>> = {};
@@ -82,7 +82,7 @@ export interface Settings {
   refresh: RefreshScopedSettings;
   unlocker: UnlockerScopedSettings;
 }
-/** Raw or normalized settings; only the capability buckets are read. */
+/** 原始或规范化后的设置对象；仅读取其中的能力分桶。 */
 export type SettingsSource = { refresh?: unknown; unlocker?: unknown } | null | undefined;
 export interface ScopeKeys {
   pageKey: string;
@@ -119,7 +119,7 @@ function normalizeScopedSettings<S extends AnySchema>(value: unknown, scopedSche
 
 function normalizeSettings(value: unknown): Settings {
   const source = isRecord(value) ? value : {};
-  // Version 1 stored refresh buckets at the top level.
+  // 版本 1 将刷新分桶直接存放在顶层。
   const refreshSource = isRecord(source.refresh) ? source.refresh : { pages: source.pages, sites: source.sites };
   return {
     ...emptySettings(),
@@ -143,14 +143,14 @@ function bucketOf<T>(scoped: ScopedBuckets<T>, scope: Scope): Record<string, T> 
   return scope === 'site' ? scoped.sites : scoped.pages;
 }
 
-// Normalized buckets hold only parsed entries; own keys keep `constructor` and
-// friends from resolving to prototype members.
+// 规范化后的分桶仅包含已解析条目；使用自身属性检查可避免
+// `constructor` 等键名解析到原型成员。
 function settingAt<T>(scoped: ScopedBuckets<T>, scope: Scope, key: string): T | null {
   const bucket = bucketOf(scoped, scope);
   return Object.hasOwn(bucket, key) ? bucket[key]! : null;
 }
 
-// The page setting wins over the site setting when `accept` takes it.
+// 当页面设置通过 `accept` 校验时，页面设置优先于站点设置。
 function resolveActiveSetting<T>(
   scoped: ScopedBuckets<T>,
   keys: ScopeKeys,
@@ -195,7 +195,7 @@ function setRefreshSetting(
 ): Settings {
   const next = normalizeSettings(sourceSettings);
   bucketOf(next.refresh, scope)[key] = { intervalMs, updatedAt };
-  // Normalizing again validates the raw interval and timestamp just written.
+  // 再次规范化以校验刚刚写入的原始间隔与时间戳。
   return normalizeSettings(next);
 }
 

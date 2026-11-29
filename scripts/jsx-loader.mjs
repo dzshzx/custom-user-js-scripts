@@ -1,6 +1,5 @@
-// node --import ./scripts/jsx-loader.mjs — lets node:test import .ts/.tsx (and
-// .jsx) sources directly. esbuild does the transform with the options the
-// bundle build uses; these are only Node's module hooks.
+// node --import ./scripts/jsx-loader.mjs：使 node:test 能直接导入 .ts/.tsx（以及 .jsx）源码。
+// 转换由 esbuild 使用与正式打包相同的选项完成；这里仅注册 Node 模块钩子。
 import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { transformSync } from 'esbuild';

@@ -31,8 +31,8 @@ test('real Chromium runs the bundle without inert or stale-save lifecycle leaks'
     await page.locator('.part-widget-button').click();
     assert.equal(await page.locator('#host').getAttribute('inert'), 'host-before-open');
     assert.equal(await page.locator('#sibling').getAttribute('inert'), null);
-    // The native modal dialog is in the top layer and the page behind it is
-    // inert without any attribute writes, including nodes added while open.
+    // 原生模态对话框位于顶层（top layer），其背后的页面无需写入属性即处于惰性状态，
+    // 包括对话框打开期间新增的节点。
     const modalState = await page.evaluate(() => {
       const late = document.createElement('button');
       late.id = 'late';
@@ -100,8 +100,8 @@ test('real Chromium keeps the collapsed corner widget out of host controls', asy
     const buttonBox = await button.boundingBox();
     const isExpanded = () => page.locator('.part-widget').evaluate((node) => node.classList.contains('is-expanded'));
 
-    // Just left of the visible button, where the expanded pill will grow: the
-    // host gets the pointer, and resting there never opens the panel.
+    // 紧邻可见按钮左侧（展开后的胶囊条将向该区域延伸）：
+    // 指针落点属于宿主元素，悬停在此处绝不会打开面板。
     const gapPoint = { x: buttonBox.x - 20, y: buttonBox.y + buttonBox.height / 2 };
     assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, gapPoint), 'host-corner');
     await page.mouse.move(gapPoint.x, gapPoint.y);
@@ -110,11 +110,10 @@ test('real Chromium keeps the collapsed corner widget out of host controls', asy
     await page.waitForTimeout(500);
     assert.equal(await isExpanded(), false);
 
-    // Resting on the button expands it, and the cursor can travel up to the
-    // panel without the widget collapsing on the way.
+    // 在按钮上停留会使其展开，且光标向面板移动途中浮窗不会收起。
     await page.mouse.move(buttonBox.x + buttonBox.width / 2, buttonBox.y + buttonBox.height / 2);
     await page.waitForFunction(() => document.querySelector('.part-widget').classList.contains('is-expanded'));
-    // Idle has no countdown to show, so the expanded button stays the round dot.
+    // 空闲态没有倒计时可显示，因此展开后的按钮仍保持圆点形态。
     await page.waitForTimeout(200);
     const expandedBox = await button.boundingBox();
     assert.deepEqual({ width: expandedBox.width, height: expandedBox.height }, { width: 40, height: 40 });
@@ -122,8 +121,8 @@ test('real Chromium keeps the collapsed corner widget out of host controls', asy
     await page.mouse.move(panelBox.x + panelBox.width - 20, panelBox.y + panelBox.height / 2, { steps: 12 });
     assert.equal(await isExpanded(), true);
 
-    // A mouse click opens settings; closing them by mouse hands focus back to
-    // the button without popping the panel open while the cursor is away.
+    // 鼠标点击打开设置；通过鼠标关闭后将焦点交还给按钮，
+    // 且光标在别处时不会弹出面板。
     await page.mouse.move(10, 10);
     assert.equal(await isExpanded(), false);
     await button.click();
@@ -139,20 +138,19 @@ test('real Chromium keeps the collapsed corner widget out of host controls', asy
 
 for (const [mode, body] of [
   ['standards', '<!doctype html><div style="height:3000px"></div>'],
-  // Without a doctype <html> reports the whole page height, not the viewport.
+  // 缺少 doctype 时 <html> 报告整页高度而非视口高度。
   ['quirks', '<div style="height:3000px"></div>'],
 ]) {
   test(`real Chromium starts an undragged widget in the corner beside the scrollbar (${mode} mode)`, async () => {
     const playwright = await loadTestPlaywright();
-    // Headless Chromium hides scrollbars by default; keep them so the default
-    // position is measured against the viewport the user actually sees.
+    // 无头 Chromium 默认隐藏滚动条；保留滚动条以便按用户实际看到的视口测量默认位置。
     const browser = await playwright.chromium.launch({ headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] });
     try {
       const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
       await page.route('https://assistant.test/**', (route) => route.fulfill({ contentType: 'text/html', body }));
       await page.goto('https://assistant.test/tall');
       await page.evaluate(() => {
-        // A position saved before positions were per site must not move this site.
+        // 拆分按站点保存之前留下的位置数据不应移动当前站点。
         const values = { pageAutoRefreshTimerWidgetPosition: { left: 40, top: 60 } };
         window.GM_getValue = (key, fallbackValue) => values[key] ?? fallbackValue;
         window.GM_setValue = async () => {};
@@ -161,8 +159,7 @@ for (const [mode, body] of [
       const button = page.locator('.part-widget-button');
       await button.waitFor();
       const box = await button.boundingBox();
-      // The page only scrolls vertically: the visible height is innerHeight
-      // and the width loses one scrollbar, measured on a scrolling probe.
+      // 页面仅纵向滚动：可见高度为 innerHeight，可见宽度需减去一条滚动条宽度（通过滚动探测元素测量）。
       const viewport = await page.evaluate(() => {
         const probe = document.createElement('div');
         probe.style.cssText = 'position:absolute;top:0;width:100px;height:100px;overflow:scroll';
@@ -211,10 +208,10 @@ test('real Chromium expands an active widget into a pill that hugs the countdown
     const layout = await button.evaluate((node) => {
       const box = node.getBoundingClientRect();
       const text = node.querySelector('[data-part-role="countdown"]').getBoundingClientRect();
-      // Space between the countdown and the pill edge beyond the 14px padding.
+      // 扣除 14px 内边距后，倒计时文本与胶囊条边缘之间的余量。
       return { right: box.right, slack: Math.round(box.right - text.right - 14 - 1), width: box.width };
     });
-    // The pill grows left from the round button, keeping its right edge.
+    // 胶囊条从圆形按钮向左展开，保持右边缘不动。
     assert.equal(layout.right, collapsed.x + collapsed.width);
     assert.equal(layout.slack, 0);
     assert.ok(layout.width < 154);
@@ -255,9 +252,9 @@ test('real Chromium lets the widget reach the left edge and opens it toward the 
     await page.mouse.up();
 
     const dropped = await button.boundingBox();
-    // Clamped to the 12px safe margin, like the right edge.
+    // 与右边缘一样限制在 12px 安全边距内。
     assert.equal(dropped.x, 12);
-    // Saved in the former box format: 114px left of the button.
+    // 按旧版容器格式保存：位于按钮左侧 114px 处。
     await page.waitForFunction(() => window.__saved.length > 0);
     assert.equal((await page.evaluate(() => window.__saved.at(-1))).left, 12 - 114);
 
@@ -267,7 +264,7 @@ test('real Chromium lets the widget reach the left edge and opens it toward the 
     await page.waitForTimeout(250);
     const pill = await button.boundingBox();
     const panel = await page.locator('.part-widget-panel').boundingBox();
-    // The pill grows to the right from the button and the panel starts at it.
+    // 胶囊条从按钮向右展开，面板也从该侧起始。
     assert.equal(pill.x, 12);
     assert.ok(pill.width > 40);
     assert.equal(panel.x, 12);
@@ -282,7 +279,7 @@ test('real Chromium keeps the widget open on any path from the button or pill to
   try {
     for (const { enabled, saved } of [
       { enabled: false, saved: null },
-      // Left edge, saved in the former box format (button x = -102 + 114).
+      // 左边缘，按旧版容器格式保存（按钮 x = -102 + 114）。
       { enabled: true, saved: { left: -102, top: 400 } },
     ]) {
       const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
@@ -321,7 +318,7 @@ test('real Chromium keeps the widget open on any path from the button or pill to
       await expand();
       const pill = await button.boundingBox();
       const panel = await page.locator('.part-widget-panel').boundingBox();
-      // Expanded, the button still takes its own clicks over the hover strip.
+      // 展开后按钮层级仍在悬停桥接条之上，可正常接收自身点击。
       assert.equal(
         await page.evaluate(
           ({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('.part-widget-button')),
@@ -329,10 +326,8 @@ test('real Chromium keeps the widget open on any path from the button or pill to
         ),
         true,
       );
-      // The far end of the pill and the button, toward panel points well off
-      // to either side, in 8px steps like coalesced moves. Before the hover
-      // bridge covered the whole button row, every start in both placements
-      // collapsed on at least one of these paths.
+      // 从胶囊条远端与按钮出发，以 8px 步长（模拟合并移动）移向面板左右两侧较远的点。
+      // 在悬停桥接条覆盖整行按钮之前，两种停靠位置下的每个起点至少会在其中一条路径上意外收起。
       const farEnd = { x: saved ? pill.x + pill.width - 6 : pill.x + 6, y: center.y };
       for (const start of [center, farEnd]) {
         for (const dx of [-120, 120]) {

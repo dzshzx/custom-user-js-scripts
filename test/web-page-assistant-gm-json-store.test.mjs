@@ -27,10 +27,9 @@ function createLogger() {
   return { warnings, warn: (message) => warnings.push(message) };
 }
 
-// Stands in for a manager without any storage API, so the test never probes
-// the real globals.
+// 模拟没有任何存储 API 的管理器，避免测试探测真实全局对象。
 const NO_GM = { gm: {} };
-// Node has no global localStorage; an explicit undefined keeps that obvious.
+// Node 没有全局 localStorage；显式传入 undefined 使其意图更明确。
 const NO_LOCAL_STORAGE = { localStorage: undefined };
 
 function baseOptions(overrides = {}) {
@@ -101,7 +100,7 @@ test('GM available but the mirror write fails: degraded, warned, still GM', asyn
   assert.deepEqual(gm.writes, [['gmKey', { next: 3 }]]);
   assert.deepEqual(logger.warnings, ['Test Script: failed to mirror archive to fallback storage.']);
 
-  // A missing localStorage degrades the mirror the same way.
+  // 缺少 localStorage 时镜像同样降级。
   const missing = createGmFirstJsonStore(baseOptions({ ...createGm(), ...NO_LOCAL_STORAGE, mirror: true }));
   assert.deepEqual(await missing.write({ next: 4 }), { backend: 'gm', mirrorDegraded: true });
 });
@@ -239,13 +238,13 @@ test('update: a value derived after a GM read failure never overwrites the GM co
   assert.deepEqual(gm.writes, []);
   assert.deepEqual(localStorage.writes, [['localKey', JSON.stringify(degraded.value)]]);
 
-  // Once GM reads again, the write goes GM first.
+  // 一旦 GM 恢复可读，写入优先走 GM。
   failRead = false;
   const healthy = await store.update(() => ({ next: true }));
   assert.deepEqual(healthy.written, { backend: 'gm', mirrorDegraded: false });
   assert.deepEqual(gm.writes, [['gmKey', { next: true }]]);
 
-  // GM merely absent is not a failure: the value lands wherever it can, without a warning.
+  // 仅缺少 GM 不属于错误：数据写入可用后端，且不输出警告。
   const logger = createLogger();
   const absent = createGmFirstJsonStore(baseOptions({ ...NO_GM, localStorage: createMemoryStorage(), logger }));
   assert.deepEqual((await absent.update(() => ({ next: 2 }))).written, {
@@ -288,7 +287,7 @@ test('without a fallback key the store is GM only and never touches localStorage
 });
 
 test('a manager API that appears after construction is picked up and then kept', async () => {
-  // The modern object is passed by reference, so a getter on it sees every probe.
+  // 新版对象按引用传入，因此其上的 getter 能观测到每次探测。
   let getValue;
   let probes = 0;
   const modern = { setValue: async () => {} };
@@ -358,7 +357,7 @@ test('subscribe waits for a promised GM listener id before removing it', async (
   await Promise.resolve();
   assert.deepEqual(removed, [7]);
 
-  // A remove that rejects or throws after the promised id arrives is swallowed (no unhandled rejection).
+  // 在 Promise 返回 listener id 后若移除操作 reject 或抛错，错误会被忽略（不产生未处理 rejection）。
   for (const removeValueChangeListener of [
     () => Promise.reject(new Error('remove rejected')),
     () => {

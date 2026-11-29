@@ -30,7 +30,7 @@ export interface WebPageAssistantStorageAdapters extends GmOverrides {
   scriptName: string;
   settingsContract: StorageSettingsContract;
   storageKey: string;
-  /** Per-site key the widget position is read from and written to. */
+  /** 读写浮窗位置的按站点键名。 */
   widgetPositionKey: string;
   fallbackStorageKey: string;
   fallbackWidgetPositionKey: string;
@@ -52,8 +52,8 @@ export interface WebPageAssistantStoragePort {
 function createWebPageAssistantStoragePort(adapters: WebPageAssistantStorageAdapters): WebPageAssistantStoragePort {
   const { scriptName, settingsContract, localStorageAdapter, eventTarget, logger } = adapters;
   const { normalizeSettings, emptySettings } = settingsContract;
-  // GM overrides (gmGetValue, gm, ...) in `adapters` replace the probed
-  // manager API; production passes none and gets the resolved globals.
+  // `adapters` 中的 GM 覆盖项（gmGetValue、gm 等）会替换探测到的管理器 API；
+  // 生产环境不传覆盖项，直接使用解析后的全局对象。
   const gm = resolveGmApi(adapters);
   const settingsStore = createGmFirstJsonStore({
     ...adapters,
@@ -64,8 +64,7 @@ function createWebPageAssistantStoragePort(adapters: WebPageAssistantStorageAdap
     normalize: normalizeSettings,
     eventTarget,
   });
-  // A site the widget was never dragged on has no position and starts in the
-  // bottom-right corner; the pre-per-site shared key is no longer read.
+  // 从未拖拽过的站点没有保存位置，默认停在右下角；不再读取按站点拆分前的共用键名。
   const positionStore = createGmFirstJsonStore({
     ...adapters,
     localStorage: localStorageAdapter,
@@ -79,17 +78,16 @@ function createWebPageAssistantStoragePort(adapters: WebPageAssistantStorageAdap
     async readSettings() {
       return (await settingsStore.read()).value ?? emptySettings();
     },
-    // Applies one change to the latest stored settings instead of a copy held
-    // since page load, so saves from other tabs are kept.
+    // 基于最新存储的设置应用单次变更，而非页面加载时持有的副本，
+    // 以保留其他标签页保存的修改。
     async updateSettings(transform) {
       const { value } = await settingsStore.update((latest) =>
         normalizeSettings(transform(latest.value ?? emptySettings())),
       );
       return value ?? emptySettings();
     },
-    // Calls onChange when another tab changes the settings. Returns an
-    // unsubscribe function; managers without change events only get the
-    // same-origin fallback storage event.
+    // 当其他标签页修改设置时调用 onChange。返回取消订阅函数；
+    // 不支持变更事件的管理器仅接收同源后备 storage 事件。
     subscribeSettings(onChange) {
       return settingsStore.subscribe((change) => {
         if (change.remote) onChange();

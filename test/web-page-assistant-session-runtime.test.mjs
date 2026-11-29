@@ -25,7 +25,7 @@ function harness(overrides = {}) {
       writes.push(value);
       return persist(value);
     },
-    // Mirrors the port: the change is applied to the latest stored settings.
+    // 与存储端口保持一致：将变更应用到最新存储的设置。
     async updateSettings(change) {
       const next = change(Settings.normalizeSettings(JSON.parse(JSON.stringify(stored))));
       await storage.writeSettings(next);

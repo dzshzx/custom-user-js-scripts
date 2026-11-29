@@ -6,8 +6,8 @@ function command(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: 'inherit', ...options });
   if (result.error || result.status !== 0) throw new Error(command + ' ' + args.join(' ') + ' failed');
 }
-// Independent checks run concurrently with buffered output, printed whole in
-// list order; the first failure in list order is the one reported.
+// 各项独立检查并发运行并缓冲输出，按列表顺序完整打印；
+// 若有失败，按列表顺序报告首个失败项。
 async function commands(list) {
   const runs = await Promise.all(
     list.map(
@@ -30,9 +30,8 @@ async function commands(list) {
   const failed = runs.find((run) => !run.passed);
   if (failed) throw new Error(failed.command + ' ' + failed.args.join(' ') + ' failed');
 }
-// npm rewrites node_modules/.package-lock.json on every install, so its modification time is
-// the time of the last install. Nothing installed yet, or a lock file newer than that (a fresh
-// checkout, a rebase that brought a new lock file), means the dependencies are not the locked ones.
+// 每次安装时 npm 都会重写 node_modules/.package-lock.json，因此其修改时间代表上次安装时间。
+// 尚未安装，或锁文件比它更新（如刚检出代码或 rebase 引入了新的锁文件），均表示当前依赖不是锁定的版本。
 function dependenciesAreCurrent() {
   try {
     return statSync('node_modules/.package-lock.json').mtimeMs > statSync('package-lock.json').mtimeMs;
@@ -40,9 +39,8 @@ function dependenciesAreCurrent() {
     return false;
   }
 }
-// `npm run` exports its resolved configuration as npm_config_* variables, and a nested npm
-// reads them as if given on its command line, where some user-level settings are refused.
-// Without them the nested install reads the npmrc files itself.
+// `npm run` 会将解析后的配置导出为 npm_config_* 环境变量，嵌套调用 npm 时会将其视同命令行参数读取，
+// 从而拒绝部分用户级配置。去掉这些变量后，嵌套安装会自行读取 npmrc 文件。
 function installDependencies() {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('npm_config_')));
   command('npm', ['ci'], { env });
@@ -56,11 +54,11 @@ try {
   command('sh', ['-c', 'test -z "$(git status --porcelain dist)"']);
   await commands([
     [process.execPath, ['scripts/check-userscripts.mjs']],
-    // tsconfig.json sets noEmit: a type check only, the bundle comes from esbuild.
+    // tsconfig.json 设置了 noEmit：此处仅做类型检查，打包产物由 esbuild 生成。
     [process.execPath, ['node_modules/typescript/bin/tsc', '-p', '.']],
     [process.execPath, ['node_modules/eslint/bin/eslint.js', '.']],
-    // Cognitive complexity of each function, limit 15 in biome.json. Biome cannot be told to
-    // disregard its suppression comments, so any such comment in a linted file fails here.
+    // 检查每个函数的认知复杂度，上限 15 在 biome.json 中配置。Biome 无法配置为忽略其抑制注释，
+    // 因此受检文件中出现此类注释会在此失败。
     [process.execPath, ['node_modules/@biomejs/biome/bin/biome', 'lint', '.']],
     [
       'sh',
@@ -71,8 +69,8 @@ try {
           "echo 'verify: Biome suppression comments are not accepted; the complexity limit lives in biome.json' >&2; exit 1; fi",
       ],
     ],
-    // A nested biome.json (root: false) can switch the complexity rule off or exclude files,
-    // so the root biome.json must be the only Biome configuration in the repository.
+    // 嵌套的 biome.json（root: false）可能关闭复杂度规则或排除文件，
+    // 因此仓库内只允许根目录存在一份 Biome 配置。
     [
       'sh',
       [

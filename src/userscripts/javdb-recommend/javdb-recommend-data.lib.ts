@@ -3,7 +3,7 @@ import QuickLRU from 'quick-lru';
 import { cancelled, createAborter, delay } from './javdb-recommend-request.lib.ts';
 import type { Aborter, ApiRequest, RequestTimers } from './javdb-recommend-request.lib.ts';
 
-// The movie fields the index projects and section signatures compare.
+// 搜索索引提取并由区块签名对比的影片字段。
 export const MOVIE_FIELDS = [
   'id',
   'number',
@@ -94,7 +94,7 @@ export interface SearchResult {
   groups: SearchGroup[];
 }
 
-// Update groups arrive in completion order; the final result is sorted by catalog index.
+// 增量更新分组按完成顺序到达；最终结果按目录索引排序。
 export interface SearchUpdate extends SearchResult {
   group: SearchGroup | undefined;
 }
@@ -151,7 +151,7 @@ interface NetworkRequest {
 }
 
 const CATALOG = 'javdb_recommend_periods_cache_v1';
-// Legacy localStorage details document; detail entries now live in IndexedDB.
+// 旧版 localStorage 详情文档；详情条目现已迁入 IndexedDB。
 const LEGACY_DETAILS = 'javdb_recommend_details_cache_v1';
 const DETAIL_LIMIT = 48;
 const INDEX = 'javdb_recommend_search_index_v1_';
@@ -170,7 +170,7 @@ const unique = (list: Period[]): Period[] =>
 const project = (movie: Movie): Movie => Object.fromEntries(MOVIE_FIELDS.map((key) => [key, movie[key] || '']));
 const CATALOG_PAGE_SIZE = 48;
 
-// Index in cached of the first period found when scanning the fetched list from its end; -1 if none is cached.
+// 从尾部扫描已拉取列表，返回首个在 cached 中出现的期数索引；均未缓存则返回 -1。
 function cachedOverlap(list: Period[], cached: Period[]): number {
   for (let i = list.length - 1; i >= 0; i--) {
     const overlap = cached.findIndex((item) => item.period === list[i].period);
@@ -179,8 +179,8 @@ function cachedOverlap(list: Period[], cached: Period[]): number {
   return -1;
 }
 
-// Reads catalog pages until one comes back short or, for an incremental refresh, the list reaches the cached
-// catalog. onPage sees the merged list after every page and may throw to stop.
+// 逐页读取期数目录，直到返回不足整页，或增量刷新时列表衔接到已缓存目录为止。
+// 每页合并后都会传入 onPage，onPage 可抛错中止。
 async function fetchCatalogPages(
   fetchPage: (page: number) => Promise<{ periods?: Period[] }>,
   onPage: (list: Period[]) => void,
@@ -196,8 +196,8 @@ async function fetchCatalogPages(
   }
 }
 
-// Per-period detail entries in the page origin's IndexedDB. Every call is async
-// so a missing indexedDB (or a blocked open) surfaces as a rejection.
+// 页面源 IndexedDB 中按期存储的详情条目。所有调用均为异步，
+// 缺少 indexedDB 或打开被阻止时会表现为 reject。
 export function createDetailStore(dbName = 'javdb-recommend-archive', storeName = 'details'): DetailStore {
   const store = createStore(dbName, storeName);
   return {
@@ -241,7 +241,7 @@ export function createArchiveData({
       return false;
     }
   };
-  // Detail storage is a cache: every failure reads as a miss or a skipped write.
+  // 详情存储仅作缓存：所有读写失败均视为未命中或跳过写入。
   const readDetail = async (period: number) => {
     try {
       return (await details?.get(String(period))) || null;
@@ -259,7 +259,7 @@ export function createArchiveData({
   try {
     storage.removeItem(LEGACY_DETAILS);
   } catch {
-    /* Legacy cleanup is best effort. */
+    /* 旧数据清理尽力而为。 */
   }
   const valid = (entry: DetailEntry | null | undefined) =>
     entry && Array.isArray(entry.movies) && Number.isFinite(entry.fetchedAt);
@@ -273,7 +273,7 @@ export function createArchiveData({
     try {
       callback?.(value);
     } catch {
-      /* Observers do not own work. */
+      /* 观察者不持有实际任务。 */
     }
   };
   function index(period: number): IndexCache | null {
@@ -283,7 +283,7 @@ export function createArchiveData({
   function saveIndex(period: number, entry: DetailEntry) {
     write(INDEX + period, { fetchedAt: entry.fetchedAt, movies: entry.movies.map(project) });
   }
-  // Search reads the projected index first; a fresh local entry also refreshes that index.
+  // 搜索优先读取投影后的索引；仍在有效期内的本地条目也会顺带刷新该索引。
   function searchable(period: number, local: DetailEntry | null | undefined): DetailEntry | null {
     const indexed = index(period);
     if (indexed) return indexed;
@@ -304,7 +304,7 @@ export function createArchiveData({
         .slice(DETAIL_LIMIT - 1);
       await Promise.all(stale.map(([key]) => details!.del(key)));
     } catch {
-      /* A detail cache that cannot be written only costs a later refetch. */
+      /* 详情缓存写入失败时仅会在后续重新拉取。 */
     }
   }
   function loadCatalog({ force = false, onProgress }: LoadCatalogOptions = {}): Promise<CatalogResult> {
@@ -320,7 +320,7 @@ export function createArchiveData({
     const epoch = generation,
       aborter = createAborter();
     const work = { aborter } as CatalogWork;
-    // Keeps the fetched list, plus the cached tail after an overlap, and reports how the catalog was refreshed.
+    // 保留本次拉取列表及重叠点之后的缓存尾部，并报告目录的刷新方式。
     const storeCatalog = (list: Period[], overlap: number): CatalogResult => {
       periods = overlap >= 0 ? unique(list.concat(cached!.periods.slice(overlap + 1))) : list;
       write(CATALOG, {
@@ -330,7 +330,7 @@ export function createArchiveData({
       });
       return { periods: periods.slice(), degraded: false, source: overlap >= 0 ? '已增量更新' : '已完整更新' };
     };
-    // A failed refresh falls back to a usable cached catalog unless the work was cancelled.
+    // 刷新失败时，除非任务已取消，否则回退到可用的已缓存目录。
     const fallBackToCachedCatalog = (error: unknown): CatalogResult => {
       check(epoch);
       if (aborter.signal?.aborted) throw error;
@@ -344,7 +344,7 @@ export function createArchiveData({
         { page, limit: CATALOG_PAGE_SIZE },
         { signal: aborter.signal },
       ) as Promise<{ periods?: Period[] }>;
-    // A page that lands after cancellation stops the refresh before it reports progress.
+    // 在取消之后到达的分页响应会提前中止刷新，不再上报进度。
     const reportCatalogPage = (list: Period[]) => {
       check(epoch);
       notify(onProgress, list.length);
@@ -367,7 +367,7 @@ export function createArchiveData({
     catalogWork = work;
     return work.promise;
   }
-  // Browsing keeps a cache hit in memory, rewrites its access stamp at most hourly and refreshes its index.
+  // 浏览命中缓存时保留在内存中，至多每小时更新一次访问时间戳，并刷新其索引。
   function keepNavigationHit(period: number, cached: DetailEntry) {
     memory.set(period, cached);
     if (now() - (cached.accessedAt || 0) >= HOUR) {
@@ -376,7 +376,7 @@ export function createArchiveData({
     }
     saveIndex(period, cached);
   }
-  // The cached entry a lease may answer from: search reads the index, navigation needs a fresh entry.
+  // 租约可使用的缓存条目：搜索直接读索引，浏览则要求条目仍在有效期内。
   function cacheHit(period: number, purpose: AcquirePurpose, local: DetailEntry | null | undefined) {
     if (purpose === 'search') return searchable(period, local);
     return fresh(local, period) ? local : null;
@@ -385,7 +385,7 @@ export function createArchiveData({
     if (purpose === 'navigation') keepNavigationHit(period, cached);
     return { movies: cached.movies, fetchedAt: cached.fetchedAt, degraded: false, source: 'cache' };
   }
-  // One network request per period, shared by every lease that needs it until its last consumer leaves.
+  // 每一期至多发起一个网络请求，由所有需要的租约共享，直至最后一个使用方释放。
   function periodRequest(period: number, epoch: number): NetworkRequest {
     const existing = requests.get(period);
     if (existing) return existing;
@@ -411,7 +411,7 @@ export function createArchiveData({
     }
     return { ...entry, degraded: false, source: 'network' };
   }
-  // A failed request falls back to a valid local entry unless the request was aborted.
+  // 请求失败时，除非请求已被中止，否则回退到有效的本地条目。
   function localFallback(
     period: number,
     purpose: AcquirePurpose,
@@ -522,9 +522,9 @@ export function createArchiveData({
       result.failed++;
       emitUpdate(undefined);
     };
-    // One detail-store scan for the entire local pass and missing-period fallbacks.
+    // 整趟本地遍历及缺失期数回退共用一次详情库全量扫描。
     let diskEntries: Record<string, DetailEntry> = {};
-    // Searches one period missing from local storage through a search lease.
+    // 通过搜索租约拉取本地存储中缺失的单期数据。
     const searchMissing = async (item: { period: number; index: number }) => {
       const lease = acquire(item.period, { purpose: 'search', diskEntries });
       leases.add(lease);
@@ -538,7 +538,7 @@ export function createArchiveData({
         leases.delete(lease);
       }
     };
-    // Waits between network searches; false once the wait is aborted.
+    // 在两次网络搜索请求之间等待；等待被中止时返回 false。
     const pauseBetweenRequests = async () => {
       try {
         await delay(100, aborter.signal, timers);
@@ -609,7 +609,7 @@ export function createArchiveData({
       try {
         storage.setItem(LAST_PERIOD, String(period));
       } catch {
-        /* Remembering the last period is best effort. */
+        /* 记录上次浏览期数尽力而为。 */
       }
     },
     invalidateCatalog() {

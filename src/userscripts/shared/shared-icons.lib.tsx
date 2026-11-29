@@ -1,6 +1,5 @@
-// Icons come from the lucide-preact package (ISC License, shipped with the
-// package). This module only fixes the shared names and the wk-icon classes
-// that script styles target.
+// 图标来自 lucide-preact 包（采用 ISC License，随包一同打包）。
+// 本模块仅固定共用的图标名称与脚本样式使用的 wk-icon 类名。
 import { render } from 'preact';
 import { Check, Loader, RefreshCw, Settings, TriangleAlert, X } from 'lucide-preact';
 
@@ -39,7 +38,7 @@ function Icon({ name, size = 16, strokeWidth = 2 }: IconProps) {
   );
 }
 
-// For markup still built as strings: render the icon into an existing slot.
+// 用于仍以字符串拼接 HTML 标记的场景：将图标渲染到现有占位节点中。
 function mountIcon<T extends Element | null | undefined>(
   slot: T,
   name: IconName,

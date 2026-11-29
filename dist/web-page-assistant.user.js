@@ -604,7 +604,7 @@
       valueChange,
       registerMenuCommand: pickFunction(overrides.gmRegisterMenuCommand, legacy.registerMenuCommand) || bindModern(gm, "registerMenuCommand"),
       xmlHttpRequest: pickFunction(overrides.gmXmlhttpRequest, legacy.xmlHttpRequest) || bindModern(gm, "xmlHttpRequest", "xmlhttpRequest"),
-      // Legacy only: GM.download does not share GM_download's callback contract.
+      // 仅支持旧版接口：GM.download 与 GM_download 的回调契约不同。
       download: pickFunction(overrides.gmDownload, legacy.download)
     };
   }
@@ -774,17 +774,16 @@
       async readSettings() {
         return (await settingsStore.read()).value ?? emptySettings2();
       },
-      // Applies one change to the latest stored settings instead of a copy held
-      // since page load, so saves from other tabs are kept.
+      // 基于最新存储的设置应用单次变更，而非页面加载时持有的副本，
+      // 以保留其他标签页保存的修改。
       async updateSettings(transform2) {
         const { value } = await settingsStore.update(
           (latest) => normalizeSettings2(transform2(latest.value ?? emptySettings2()))
         );
         return value ?? emptySettings2();
       },
-      // Calls onChange when another tab changes the settings. Returns an
-      // unsubscribe function; managers without change events only get the
-      // same-origin fallback storage event.
+      // 当其他标签页修改设置时调用 onChange。返回取消订阅函数；
+      // 不支持变更事件的管理器仅接收同源后备 storage 事件。
       subscribeSettings(onChange) {
         return settingsStore.subscribe((change) => {
           if (change.remote) onChange();
@@ -1344,8 +1343,8 @@
       opacity: 0.55;
     }
 
-    /* The box is the round button. Only the button, the expanded pill and the
-       open panel take the pointer, so host controls around them stay clickable. */
+    /* 容器仅包住圆形按钮。只有按钮、展开后的胶囊条与打开的面板接收指针事件，
+       周围的宿主页面控件仍可正常点击。 */
     #${rootId} .part-widget {
       position: fixed;
       width: 40px;
@@ -1353,7 +1352,7 @@
       pointer-events: none;
     }
 
-    /* On the left half of the screen the pill grows to the right. */
+    /* 位于屏幕左半侧时，胶囊条向右展开。 */
     #${rootId} .part-widget[data-part-side="left"] .part-widget-button {
       right: auto;
       left: 0;
@@ -1409,8 +1408,8 @@
       cursor: grabbing;
     }
 
-    /* Expanded, the pill hugs the icon and countdown instead of a fixed
-       width; idle has no countdown, so it stays the round dot. */
+    /* 展开后胶囊条随图标与倒计时自适应宽度，而非固定宽度；
+       空闲态没有倒计时，保持圆点外观。 */
     #${rootId} .part-widget.is-expanded .part-widget-button {
       justify-content: flex-start;
 	        gap: 8px;
@@ -1489,10 +1488,9 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Expanded, this strip spans the gap and the whole row the button and
-       pill sit in (button height plus 1px for fractional panel heights), so a
-       cursor moving from either to the panel at any angle never leaves the
-       widget. The button paints above it and keeps its own clicks. */
+    /* 展开后该伪元素覆盖按钮与面板之间的间隙以及按钮和胶囊条所在整行
+       （按钮高度加 1px 以容忍小数像素高度），使光标从按钮或胶囊条以任意角度
+       移向面板时都不会离开组件范围。按钮层级在其上方，保留自身点击响应。 */
     #${rootId} .part-widget-panel::before {
       content: "";
       position: absolute;
@@ -5506,8 +5504,7 @@ ${root} :focus-visible {
       scriptName: SCRIPT_NAME,
       settingsContract: web_page_assistant_settings_lib_exports,
       storageKey: STORAGE_KEY,
-      // Each site keeps its own widget position so it can be moved off one
-      // site's corner controls without moving it everywhere else.
+      // 每个站点独立保存浮窗位置，以免在一处移开站点角落控件时影响其他所有站点。
       widgetPositionKey: `${WIDGET_POSITION_KEY}:${keys.siteKey}`,
       fallbackStorageKey: `__${STORAGE_KEY}`,
       fallbackWidgetPositionKey: `__${WIDGET_POSITION_KEY}`,

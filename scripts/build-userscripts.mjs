@@ -38,7 +38,7 @@ async function discoverEntries(rootDir) {
     }));
 }
 
-// metadata comes from the inventory read; it is null when the entry has no block.
+// metadata 来自清单读取；入口缺少元信息块时为 null。
 function validateEntryMetadata({ scriptId, entryPath, entrySource, metadata }) {
   if (!metadata) {
     throw new Error(`${entryPath}: missing userscript metadata block`);
@@ -98,8 +98,7 @@ async function bundleEntry({ rootDir, scriptId, entryPath, scriptDir, entrySourc
 
 export async function buildAll({ rootDir = process.cwd(), distDir = path.join(rootDir, 'dist') } = {}) {
   const targets = await discoverEntries(rootDir);
-  // Scripts bundle independently and in parallel; the first failure in target
-  // order is reported, and nothing is written unless every bundle succeeded.
+  // 各个脚本独立并发打包；按目标顺序报告首个失败项，且仅在全部成功时写入产物。
   const settled = await Promise.allSettled(targets.map((target) => bundleEntry({ rootDir, ...target })));
   const failure = settled.find((result) => result.status === 'rejected');
   if (failure) throw failure.reason;

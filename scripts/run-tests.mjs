@@ -2,11 +2,11 @@ import { run } from 'node:test';
 import path from 'node:path';
 import { isMain } from './lib/is-main.mjs';
 
-// Test files run in child processes; they inherit NODE_OPTIONS, so every file
-// can import .jsx sources the same way a focused `node --import` run does.
+// 测试文件在子进程中运行并继承 NODE_OPTIONS，因此每个文件都能与单独执行
+// `node --import` 一样直接导入 .jsx 源码。
 const JSX_LOADER_FLAG = `--import=${new URL('./jsx-loader.mjs', import.meta.url).href}`;
 
-// Prints one failed, skipped or todo result as a JSON line on stderr.
+// 将单条失败、跳过或 todo 的测试结果以 JSON 行输出到 stderr。
 function reportNonPassingResult(data, status) {
   console.error(
     JSON.stringify({
@@ -18,24 +18,24 @@ function reportNonPassingResult(data, status) {
   );
 }
 
-// Adds the JSX loader to NODE_OPTIONS unless it is already there.
+// 若 NODE_OPTIONS 尚未包含 JSX 加载器，则将其追加进去。
 function ensureJsxLoader() {
   if ((process.env.NODE_OPTIONS || '').includes(JSX_LOADER_FLAG)) return;
   process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, JSX_LOADER_FLAG].filter(Boolean).join(' ');
 }
 
-// Classifies one test:pass or test:fail event as pass, fail, skip or todo.
+// 将单个 test:pass 或 test:fail 事件归类为 pass、fail、skip 或 todo。
 function resultStatus(type, data) {
   if (data.skip) return 'skip';
   if (data.todo) return 'todo';
   return type === 'test:pass' ? 'pass' : 'fail';
 }
 
-// Runs the complete node:test suite. Any failed, skipped or todo result fails it.
+// 运行完整 node:test 测试套件；出现任何失败、跳过或 todo 结果即判定不通过。
 export async function runTests() {
   ensureJsxLoader();
   const counts = { pass: 0, fail: 0, skip: 0, todo: 0 };
-  // Node 22 TestsStream supplies structured pass/fail/skip events. No TAP parsing.
+  // Node 22 的 TestsStream 直接提供结构化的 pass/fail/skip 事件，无需解析 TAP。
   for await (const { type, data } of run()) {
     if (type === 'test:stderr') process.stderr.write(data.message);
     if (type !== 'test:pass' && type !== 'test:fail') continue;

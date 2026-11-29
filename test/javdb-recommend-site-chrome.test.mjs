@@ -4,10 +4,9 @@ import assert from 'node:assert/strict';
 import { createSiteChrome } from '../src/userscripts/javdb-recommend/javdb-recommend-site-chrome.lib.ts';
 import { createDomWindow, domSkip } from './helpers/dom-env.mjs';
 
-// happy-dom 21 disables CSS file loading by default and then fires `error` on
-// every stylesheet link at once. These tests drive link `load` / `error`
-// themselves, so stylesheet loading is enabled with every request held pending:
-// no network, and no event the test did not dispatch.
+// happy-dom 21 默认禁用 CSS 文件加载，随后会对所有样式表 link 立即触发 `error`。
+// 本组测试需要自行驱动 link 的 `load` / `error` 事件，因此开启样式表加载并将所有
+// 请求挂起：不发网络请求，也不产生非测试主动派发的事件。
 const PENDING_STYLESHEETS = {
   enableCSSFileLoading: true,
   fetch: { interceptor: { beforeAsyncRequest: () => new Promise(() => {}) } },

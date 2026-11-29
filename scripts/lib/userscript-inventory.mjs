@@ -2,8 +2,8 @@ import path from 'node:path';
 import { firstMetadataValue, installIdentity, parseMetadataBlock } from './userscript-metadata.mjs';
 import { isUserscriptFile } from './userscript-sources.mjs';
 
-// Lists the [field, value] pairs a metadata owner claims: its install identity,
-// then each non-empty @downloadURL and @updateURL value.
+// 列出某个元信息文件声明的 [字段, 值] 对：先是安装标识，
+// 随后是每个非空的 @downloadURL 与 @updateURL 值。
 function installValues(record) {
   const metadata = record.metadataOwner.metadata;
   return [
@@ -12,7 +12,7 @@ function installValues(record) {
   ].flatMap(([field, values]) => values.filter(Boolean).map((value) => [field, value]));
 }
 
-// Reports a later metadata owner that repeats an install identity, @downloadURL or @updateURL.
+// 报告后续出现的元信息文件重复使用同一安装标识、@downloadURL 或 @updateURL 的情况。
 function reportDuplicateInstallValues(records, issue) {
   const seen = new Map();
   for (const record of records) {
@@ -32,7 +32,7 @@ function reportDuplicateInstallValues(records, issue) {
   }
 }
 
-// Reads every path once; a failed read becomes a fact with its error instead of throwing.
+// 每个路径只读取一次；读取失败时将其记录为带错误信息的事实对象，而不抛出异常。
 function readFiles(paths, readText) {
   return Promise.all(
     paths.map(async (file) => {
@@ -45,7 +45,7 @@ function readFiles(paths, readText) {
   );
 }
 
-// Turns one read result into a file fact, reporting a missing metadata block or a failed read.
+// 将单次读取结果转为文件事实对象，并报告缺失元信息块或读取失败的问题。
 function fileFact({ file, read, content, error }, issue) {
   if (read) {
     const metadata = parseMetadataBlock(content);
@@ -57,7 +57,7 @@ function fileFact({ file, read, content, error }, issue) {
   return { path: file, exists: !missing, error: error.message, code: error.code };
 }
 
-// An entry's dist bundle must carry the entry's install identity and @version.
+// 入口脚本对应的 dist 产物必须携带相同的安装标识与 @version。
 function distMatchesEntry(entry, dist, identity) {
   return (
     Boolean(dist.metadata) &&
@@ -66,8 +66,8 @@ function distMatchesEntry(entry, dist, identity) {
   );
 }
 
-// Facts only: consumers decide whether missing/stale generated outputs are legal
-// at their stage. No source module is imported or evaluated.
+// 仅收集事实：由调用方决定当前阶段是否允许缺失或过时的生成产物。
+// 不导入也不执行任何源码模块。
 export async function readUserscriptInventory({ files, readText }) {
   const paths = [...new Set(files.map((file) => path.posix.normalize(file.replaceAll('\\', '/'))))]
     .filter((file) => isUserscriptFile(file) && /^(src\/|dist\/)/.test(file))

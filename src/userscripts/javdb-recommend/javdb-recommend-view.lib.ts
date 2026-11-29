@@ -29,7 +29,7 @@ interface CompatibleGridLayout {
 
 var BASE = location.origin;
 
-// Counts the whitespace-separated tracks of a grid template; whitespace inside () or [] does not separate tracks.
+// 统计网格模板中以空白分隔的轨道数；() 或 [] 内的空白不作为分隔符。
 function countTemplateTracks(value: string) {
   var depth = 0;
   var count = 0;
@@ -56,7 +56,7 @@ function countGridTracks(template: unknown) {
   return countTemplateTracks(value);
 }
 
-// Status line for a finished full-period search.
+// 全期搜索结束后的状态栏文案。
 function searchSummary(result: SearchResult) {
   var outcome =
     result.status === 'partial'

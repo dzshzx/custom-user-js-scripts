@@ -55,7 +55,7 @@ export function signature(): string {
 
 export type Aborter = AbortController | { signal: undefined; abort(): void };
 
-// Without AbortController the work cannot be interrupted; callers branch on `signal`.
+// 缺少 AbortController 时请求无法中断；调用方按 `signal` 是否存在分支处理。
 export function createAborter(): Aborter {
   return typeof AbortController === 'function' ? new AbortController() : { signal: undefined, abort() {} };
 }
@@ -80,7 +80,7 @@ export function delay(ms: number, signal?: AbortSignal, timers: RequestTimers = 
   });
 }
 export function createRequest({ base, fetch: fetcher = globalThis.fetch, timers = globalThis }: RequestOpts) {
-  // One attempt: the signed request must succeed over HTTP and report success in its JSON envelope.
+  // 单次尝试：签名请求须在 HTTP 层成功，且返回的 JSON 包络中表示成功。
   async function fetchData(
     path: string,
     params: RequestParams,
@@ -101,8 +101,7 @@ export function createRequest({ base, fetch: fetcher = globalThis.fetch, timers 
     if (body.success !== 1) throw new Error(body.message || '接口返回错误');
     return body.data;
   }
-  // After a failed attempt: rethrows when cancelled, after the last attempt or for a non-transient failure;
-  // otherwise waits out the exponential backoff.
+  // 单次尝试失败后：若已取消、已到最后一次尝试或属于非临时性错误则直接重抛；否则等待指数退避后重试。
   async function backOffOrThrow(attempt: number, failure: RequestError | undefined, signal: AbortSignal | undefined) {
     if (signal?.aborted) throw cancelled();
     if (attempt === 3 || !(failure!.retryable || failure!.name === 'TypeError' || failure!.name === 'AbortError'))

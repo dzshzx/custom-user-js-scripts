@@ -1,8 +1,8 @@
-// Test-only dependency boundary: load only the Playwright pinned in package.json, never a cached copy.
+// 仅测试依赖边界：只加载 package.json 中固定版本的 Playwright，不使用缓存副本。
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 
-// package.json devDependencies is the one place the exact Playwright pin lives.
+// package.json 的 devDependencies 是记录 Playwright 精确版本的唯一位置。
 export const projectPlaywrightVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   .devDependencies.playwright;
 

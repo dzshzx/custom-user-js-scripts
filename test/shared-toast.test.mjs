@@ -80,9 +80,8 @@ test('showProgress updates, then settles into success or error tones', { skip: d
 });
 
 test('show auto-dismisses after the given duration', { skip: domSkip }, (t) => {
-  // shared-toast.lib.tsx is imported directly (not evaluated inside a
-  // happy-dom window), so its bare `setTimeout` is Node's real global and
-  // node:test's mock.timers can advance it without any real wait.
+  // shared-toast.lib.tsx 被直接导入（未在 happy-dom 窗口内求值），因此其中的裸 `setTimeout`
+  // 使用的是 Node 真实全局定时器，node:test 的 mock.timers 可直接推进时间而无需真实等待。
   const { container, toaster } = setup();
   t.mock.timers.enable({ apis: ['setTimeout'] });
   toaster.show({ message: 'Quick', duration: 30 });
@@ -99,9 +98,8 @@ test('destroy removes the container and clears pending timers', { skip: domSkip 
   toaster.show({ message: 'Bye', duration: 20 });
   toaster.destroy();
 
-  // destroy() clears every pending timer synchronously (shared-toast.lib.tsx
-  // destroy(): `for (const timer of timers) clearTimeout(timer)`), so there
-  // is nothing left to wait for here.
+  // destroy() 会同步清除所有挂起定时器（shared-toast.lib.tsx destroy() 中执行
+  // `for (const timer of timers) clearTimeout(timer)`），此处无需再额外等待。
   assert.equal(root.querySelector('.wk-toasts'), null);
   assert.equal(container.isConnected, false);
 });

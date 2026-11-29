@@ -67,7 +67,7 @@ function pointer(window, type, props) {
 test('drag anchor clamps a saved position inside the viewport', { skip: domSkip }, () => {
   const { widget, anchor, moves } = setup();
   const position = anchor.applyPosition({ left: -50, top: 900 });
-  // 1024x768 happy-dom viewport, 12px safe margin, 154x60 widget.
+  // 1024x768 happy-dom 视口、12px 安全边距、154x60 浮窗尺寸。
   assert.deepEqual(position, { left: 12, top: 696, dockSide: null });
   assert.equal(widget.style.left, '12px');
   assert.equal(widget.style.top, '696px');
@@ -118,7 +118,7 @@ test('only keyboard-visible focus expands the widget', { skip: domSkip }, () => 
   let focusVisible = false;
   button.matches = (selector) => selector === ':focus-visible' && focusVisible;
 
-  // A mouse click, or a dialog returning focus after one, is not focus-visible.
+  // 鼠标点击，或对话框在点击后交还焦点，均不满足 :focus-visible。
   button.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }));
   assert.equal(widget.classList.contains('is-expanded'), false);
 

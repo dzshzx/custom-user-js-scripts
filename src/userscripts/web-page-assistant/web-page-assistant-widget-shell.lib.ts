@@ -9,8 +9,7 @@ export interface AnchorPosition {
   dockSide: DockSide | null;
 }
 
-// What applyPosition accepts: missing coordinates keep the current ones and an
-// unknown dockSide counts as undocked.
+// applyPosition 接受的输入：缺失坐标时沿用当前坐标，未知的 dockSide 视为未停靠。
 export interface AnchorPositionInput {
   left?: number;
   top?: number;
@@ -39,11 +38,9 @@ const PANEL_ANIMATION_MS = 200;
 const PANEL_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const FOCUSABLE_SELECTOR = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-// The area fixed-position widgets lay out in. innerWidth/innerHeight include
-// classic scrollbars, so measuring from them puts a right- or bottom-aligned
-// widget under the scrollbar. Quirks-mode pages (no doctype) report the
-// viewport on <body>; their <html> reports the whole page height. Test DOMs
-// without layout report 0 and fall back.
+// 固定定位浮窗用于布局的视口区域。innerWidth/innerHeight 包含经典滚动条，
+// 若按它们计算，靠右或靠下对齐的浮窗会被滚动条遮挡。怪异模式（无 doctype）页面
+// 在 <body> 上报告视口尺寸，其 <html> 报告整页高度。无布局能力的测试 DOM 会返回 0 并回退。
 function viewportSize(windowObject: Window): { width: number; height: number } {
   const documentObject = windowObject.document;
   const viewport = documentObject?.compatMode === 'BackCompat' ? documentObject.body : documentObject?.documentElement;
@@ -64,8 +61,7 @@ function appendClasses(el: Element, classes: unknown) {
   if (list.length) el.classList.add(...list);
 }
 
-// Engines without :focus-visible (or a target without matches) keep the old
-// focus-expands behaviour.
+// 不支持 :focus-visible 的引擎（或无 matches 方法的目标）沿用旧的聚焦即展开行为。
 function isFocusVisible(target: EventTarget | null) {
   try {
     return (target as Element).matches(':focus-visible');
@@ -198,11 +194,10 @@ function windowTimers(windowObject: Window | null | undefined): WidgetTimers {
 }
 
 /**
- * Owns a fixed-position anchor's place on screen: viewport clamping, pointer
- * drag with capture, edge docking and the post-drag click suppression. The
- * anchor is the element that moves; the handle is where the drag starts (the
- * same node for a plain floating button). Persistence stays with the caller
- * through `onDrop`, so each script keeps its own storage key and value shape.
+ * 负责固定定位锚点在屏幕上的位置管理：视口边界限制、带指针捕获的指针拖拽、
+ * 边缘停靠以及拖拽后的点击抑制。anchor 是移动的元素，handle 是发起拖拽的节点
+ * （普通悬浮按钮下两者为同一节点）。持久化仍由调用方通过 `onDrop` 完成，
+ * 使各脚本各自保留独立的存储键名与数据结构。
  */
 export interface DragAnchorOptions {
   anchorEl: HTMLElement;
@@ -320,7 +315,7 @@ function createDragAnchor(
     try {
       if (handleEl.hasPointerCapture?.(pointerId)) handleEl.releasePointerCapture(pointerId);
     } catch {
-      // Ignore pointer capture implementations that cannot report synthetic pointers.
+      // 忽略无法上报合成指针的指针捕获实现。
     }
   }
 
@@ -338,7 +333,7 @@ function createDragAnchor(
     try {
       handleEl.setPointerCapture?.(event.pointerId);
     } catch {
-      // Some synthetic or older pointer implementations do not support capture.
+      // 部分合成或较老的指针实现不支持捕获。
     }
   });
 
@@ -366,7 +361,7 @@ function createDragAnchor(
     applyPosition({ ...position, dockSide: dock ? detectDockSide(position.left) : null });
     onDrop?.(position);
 
-    // The click that trails a drag must not count as activation.
+    // 拖拽结束后紧随的 click 事件不应视作激活点击。
     timers.clearTimeout(suppressionTimer);
     suppressionTimer = timers.setTimeout(() => {
       suppressionTimer = null;
@@ -395,10 +390,9 @@ function createDragAnchor(
 }
 
 /**
- * Hover/focus disclosure for a compact widget: hover expands after a short
- * intent delay (leaving first cancels it); coarse pointers without hover
- * toggle with a click on the trigger instead. Keyboard-visible focus inside
- * expands, focus leaving collapses. `is-expanded` goes on the container.
+ * 紧凑浮窗的悬停/聚焦展开控制：悬停经过短暂意图延迟后展开（提前移出则取消）；
+ * 不支持悬停的粗指针改为点击触发器切换。容器内获得键盘可见焦点时展开，
+ * 焦点移出时收起。`is-expanded` 加在容器上。
  */
 export interface HoverExpansionOptions {
   container: HTMLElement;
@@ -468,8 +462,7 @@ function createHoverExpansion(
       setExpanded(false);
     });
   }
-  // Only keyboard-visible focus expands: a mouse click on the trigger, or a
-  // dialog handing focus back to it, must not pop the panel open.
+  // 仅键盘可见焦点才展开：鼠标点击触发器，或对话框将焦点交还给它时，不得弹出面板。
   listen(container, 'focusin', (event) => {
     if (isFocusVisible(event.target)) setExpanded(true);
   });
@@ -489,16 +482,15 @@ function createHoverExpansion(
 }
 
 /**
- * Places a panel against its reference with @floating-ui/dom: the preferred
- * side flips when it does not fit and the panel shifts to stay inside the
- * viewport margin. `start()` keeps it placed while the reference moves or
- * resizes (autoUpdate); `update()` places it once. `apply` receives the
- * floating-ui result and writes the coordinates the host CSS expects.
+ * 使用 @floating-ui/dom 相对参考元素定位面板：空间不足时翻转到对侧，
+ * 并偏移以保持在视口安全边距内。`start()` 在参考元素移动或尺寸变化时
+ * 持续更新位置（autoUpdate）；`update()` 执行单次定位。`apply` 接收
+ * floating-ui 计算结果，并写入宿主 CSS 所需的坐标。
  */
 export interface PanelPlacementOptions {
   reference: ReferenceElement;
   floating: HTMLElement;
-  /** A function is read on every update, for anchors that change side. */
+  /** 传入函数时每次更新都会重新求值，适用于会切换停靠侧的锚点。 */
   placement?: Placement | (() => Placement);
   strategy?: Strategy;
   gap?: number;
@@ -537,7 +529,7 @@ function createPanelPlacement(
         shift({ padding: margin, crossAxis: true }),
       ],
     });
-    // A newer update or stop() supersedes this one.
+    // 已有更新请求或 stop() 调用时，本次结果作废。
     if (current !== generation) return null;
     apply(result);
     return result;
@@ -579,9 +571,8 @@ export interface WidgetShellOptions {
   panelMaxHeight?: number;
   storage?: WidgetShellStorage | null;
   positionKey?: string;
-  // Non-finite values fall back to the defaults. The button is measured for
-  // it during creation, so install WIDGET_SHELL_CSS and the caller's button
-  // styles first and pass the content as buttonContent.
+  // 非有限数值将回退到默认值。创建按钮时会据此测量尺寸，
+  // 因此需先注入 WIDGET_SHELL_CSS 与调用方按钮样式，再传入 buttonContent。
   defaultPosition?: { top: number; right: number };
   dock?: boolean;
   onOpen?: () => void;
@@ -597,14 +588,13 @@ export interface WidgetShell {
   close(): void;
   toggle(): void;
   reposition(): Promise<ComputePositionReturn | null>;
-  // Coalesces reposition calls made while the panel content is still
-  // changing into one re-place on the next frame.
+  // 将面板内容仍在变化期间的多次 reposition 调用合并为下一帧的一次重新定位。
   scheduleReposition(): void;
   isOpen(): boolean;
   destroy(): void;
 }
 
-// The collapsed toggle button: optional id, host classes, accessible name and content (HTML string or node).
+// 收起态的切换按钮：支持可选 id、宿主类名、无障碍名称与内容（HTML 字符串或节点）。
 function createWidgetButton(
   documentObject: Document,
   {
@@ -631,7 +621,7 @@ function createWidgetButton(
   return buttonEl;
 }
 
-// The hidden panel with its header and body, filled by the caller's render callbacks.
+// 初始隐藏的面板，包含标题栏与主体区域，由调用方的渲染回调填充。
 function createWidgetPanel(
   documentObject: Document,
   {
@@ -757,7 +747,7 @@ function createWidgetShell(
     try {
       await storage.set(positionKey, JSON.stringify(value));
     } catch {
-      // Position persistence is best-effort.
+      // 位置持久化尽力而为。
     }
   }
 
@@ -774,12 +764,11 @@ function createWidgetShell(
         });
       }
     } catch {
-      // Ignore invalid persisted UI state.
+      // 忽略无效的已持久化界面状态。
     }
   }
 
-  // Size is decided here; floating-ui decides where it goes (flip below/above,
-  // shift inside the safe margin) and applies it asynchronously.
+  // 尺寸在此处确定；由 floating-ui 异步决定摆放位置（上下翻转、在安全边距内偏移）并应用坐标。
   function positionPanel() {
     const safe = PANEL_SAFE_MARGIN;
     const viewport = viewportSize(windowObject);
@@ -875,7 +864,7 @@ function createWidgetShell(
     panelEl.remove();
   }
 
-  // Re-measure and re-place the panel after the body content changes size.
+  // 在面板主体内容尺寸变化后重新测量并定位面板。
   function reposition() {
     return isOpenState ? positionPanel() : Promise.resolve(null);
   }

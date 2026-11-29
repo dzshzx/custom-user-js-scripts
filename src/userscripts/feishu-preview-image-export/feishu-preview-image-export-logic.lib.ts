@@ -53,7 +53,7 @@ function sanitizeFilePart(value: unknown, fallback: string): string {
   return (text && filenamify(text, { replacement: '-' })) || fallback;
 }
 
-// image/jpeg -> jpg; parameters such as "; charset=binary" are ignored; unknown types -> bin.
+// 例如 image/jpeg -> jpg；忽略 "; charset=binary" 等参数；未知类型 -> bin。
 function extensionFromMime(type: unknown): string {
   return mime.getExtension(String(type || '')) || 'bin';
 }
@@ -175,8 +175,7 @@ function createImageExportRuntime(
     });
   }
 
-  // Returns { filename } on success, or null when no main image is on the page; rejects when the
-  // download failed or the user cancelled the save dialog.
+  // 成功时返回 { filename }，页面上没有主图时返回 null；下载失败或用户在保存对话框中取消时 reject。
   async function exportMainImage(): Promise<ExportResult | null> {
     const result = await readPreviewImage(
       { profile: 'userscript-v1', mode: 'read' },

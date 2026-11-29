@@ -28,13 +28,13 @@ export function firstMetadataValue(metadata, field) {
   return metadata.get(field)?.[0] || '';
 }
 
-// Metadata rules shared by the build (entries) and the lint (every owner and
-// generated companion), so both stages reject the same mistakes.
+// 构建阶段（入口文件）与检查阶段（每个元信息文件及生成的对应产物）共用同一套元信息规则，
+// 确保两阶段拒绝相同的错误。
 export function missingRequiredFields(metadata) {
   return REQUIRED_METADATA_FIELDS.filter((field) => !metadata.has(field)).map((field) => `missing ${field}`);
 }
 
-// expectedPath is the repository path the install URLs must serve, e.g. dist/<id>.user.js.
+// expectedPath 为安装 URL 必须提供的仓库路径，例如 dist/<id>.user.js。
 export function installUrlIssues(metadata, expectedPath) {
   const download = firstMetadataValue(metadata, '@downloadURL');
   const update = firstMetadataValue(metadata, '@updateURL');

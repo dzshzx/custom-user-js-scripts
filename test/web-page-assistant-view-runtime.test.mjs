@@ -110,7 +110,7 @@ test(
       readSettings: async () => {
         throw new Error('read failed');
       },
-      // The dialog opens before the session starts, so the failure arrives as a session update.
+      // 对话框在会话启动前已打开，因此失败会通过会话状态更新到达。
       ready: (session) => Promise.resolve({ ok: true, state: session.getState() }),
     });
     assert.equal((await harness.view.openSettings({ tab: 'refresh' })).ok, true);
@@ -268,8 +268,7 @@ test('the first widget mount uses the position prepared during session startup',
   const harness = createHarness({ preparedPosition: { left: 64, top: 72 } });
   await harness.session.start();
   const widget = harness.window.document.querySelector('.part-widget');
-  // Saved positions are the former 154x48 box corner; the button sat 114px
-  // right of and 8px below it.
+  // 保存的位置是旧版 154x48 容器的左上角；按钮位于其右侧 114px、下方 8px 处。
   assert.equal(widget.style.left, '178px');
   assert.equal(widget.style.top, '80px');
   harness.view.dispose();
@@ -317,9 +316,9 @@ test('delete and unlocker actions write the change for the scope they name', { s
     seeded = Settings.setRefreshSetting(seeded, scope, key, 30_000, 1);
     seeded = Settings.setUnlockerSetting(seeded, scope, key, Settings.defaultUnlockerSetting({ allowCopy: true }), 1);
   }
-  // Every write starts from the seeded settings, so each action's change is checked on its own.
+  // 每次写入都基于预置设置起点执行，以便单独验证每项操作产生的变更。
   const harness = createHarness({ readSettings: async () => JSON.parse(JSON.stringify(seeded)) });
-  // The seeded refresh rule starts an interval; dispose even when an assertion fails.
+  // 预置的刷新规则会启动定时器；即便断言失败也要确保清理。
   t.after(() => {
     harness.view.dispose();
     harness.session.dispose();
@@ -356,7 +355,7 @@ test('delete and unlocker actions write the change for the scope they name', { s
     );
   }
 
-  // The last delete left the site scope selected; save-unlocker writes the form's options there.
+  // 上一次删除操作使范围保持在站点；save-unlocker 会将表单选项写入该范围。
   const dialog = dialogOf(harness.window);
   assert.equal(dialog.querySelector('input[name="part-scope"][value="site"]').checked, true);
   dialog.querySelector('[data-part-role="unlocker-drag"]').checked = true;
@@ -371,7 +370,7 @@ test('only a click that lands on the backdrop itself closes the dialog', { skip:
   const harness = createHarness();
   await harness.view.openSettings();
   const dialog = dialogOf(harness.window);
-  // Identity checks compare booleans: a failing assert on DOM nodes would render the whole happy-dom graph.
+  // 同一性检查通过布尔值比较：若直接断言 DOM 节点，失败时会展开打印整棵 happy-dom 对象图。
   dialog.querySelector('[data-part-role="status"]').click();
   assert.equal(dialogOf(harness.window) === dialog, true, 'a click inside the dialog keeps it open');
   dialog.click();
@@ -415,7 +414,7 @@ test(
     broken.view.dispose();
     broken.session.dispose();
 
-    // A failed outcome whose session state is already ready opens the dialog normally.
+    // 若启动结果标记失败但会话状态已经就绪，对话框仍正常打开。
     const applied = createHarness({
       ready: async (session) => ({
         ok: false,

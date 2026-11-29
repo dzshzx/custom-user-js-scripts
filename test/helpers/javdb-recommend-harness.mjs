@@ -1,5 +1,5 @@
-// Shared harness for the javdb-recommend bundle tests: runs the userscript
-// source in a vm context over a happy-dom window, plus the fixture payloads.
+// javdb-recommend 打包测试共用测试支架：在 happy-dom 窗口之上的 vm 上下文中
+// 运行用户脚本源码，并提供测试用响应数据。
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -7,7 +7,7 @@ import { IDBFactory } from 'fake-indexeddb';
 
 import { createMemoryStorage } from './dom-env.mjs';
 
-// Each page-storage object stands for one origin; its IndexedDB lives as long as it does.
+// 每个页面存储对象代表一个源（origin）；其对应的 IndexedDB 生命周期与之一致。
 const originDatabases = new WeakMap();
 function indexedDBFor(storage) {
   if (!originDatabases.has(storage)) originDatabases.set(storage, new IDBFactory());
