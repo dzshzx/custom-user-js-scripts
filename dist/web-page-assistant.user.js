@@ -521,7 +521,7 @@
   function describeUnlockerSetting(setting, scopeText) {
     if (!setting?.enabled) return "当前未启用网页限制解除。";
     const labels = Object.keys(UNLOCKER_OPTION_LABELS).filter((option) => setting[option]).map((option) => UNLOCKER_OPTION_LABELS[option]);
-    if (!labels.length) return "网页限制解除已保存，但没有启用任何能力。";
+    if (!labels.length) return "网页限制解除已保存，但未勾选任何选项。";
     return `${scopeText}已启用：${labels.join("、")}。`;
   }
   function deleteUnlockerSetting(sourceSettings, scope, key) {
@@ -2867,7 +2867,7 @@
           <label class="part-scope-card">
             <input type="radio" name="part-scope" value="site">
             整个站点
-            <span class="part-key">匹配同一 hostname 下的页面。</span>
+            <span class="part-key">匹配同一域名下的所有页面。</span>
           </label>
 	          </div>
 	        </section>
@@ -2920,7 +2920,7 @@
 	          </section>
 
 	          <section class="part-section">
-	            <p class="part-section-title">解除能力</p>
+	            <p class="part-section-title">解除选项</p>
 	            <div class="part-row">
 	              <label class="part-check-card">
 	                <input type="checkbox" data-part-role="unlocker-enabled">

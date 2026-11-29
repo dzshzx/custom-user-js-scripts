@@ -360,7 +360,7 @@ function createDialogElement({ documentObject, model }: DialogElementOptions): H
           <label class="part-scope-card">
             <input type="radio" name="part-scope" value="site">
             整个站点
-            <span class="part-key">匹配同一 hostname 下的页面。</span>
+            <span class="part-key">匹配同一域名下的所有页面。</span>
           </label>
 	          </div>
 	        </section>
@@ -413,7 +413,7 @@ function createDialogElement({ documentObject, model }: DialogElementOptions): H
 	          </section>
 
 	          <section class="part-section">
-	            <p class="part-section-title">解除能力</p>
+	            <p class="part-section-title">解除选项</p>
 	            <div class="part-row">
 	              <label class="part-check-card">
 	                <input type="checkbox" data-part-role="unlocker-enabled">

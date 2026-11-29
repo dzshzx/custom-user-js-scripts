@@ -105,7 +105,7 @@ test('unlocker description lists each enabled capability once in option order', 
       },
       '当前页面',
     ),
-    '网页限制解除已保存，但没有启用任何能力。',
+    '网页限制解除已保存，但未勾选任何选项。',
   );
   assert.equal(
     libraryContract.describeUnlockerSetting({ enabled: true, allowCopy: true, suppressBeforeUnload: true }, '整个站点'),

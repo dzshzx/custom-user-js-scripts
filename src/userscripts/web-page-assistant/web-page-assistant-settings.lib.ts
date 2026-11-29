@@ -242,7 +242,7 @@ function describeUnlockerSetting(setting: UnlockerSetting | null | undefined, sc
   const labels = (Object.keys(UNLOCKER_OPTION_LABELS) as UnlockerOption[])
     .filter((option) => setting[option])
     .map((option) => UNLOCKER_OPTION_LABELS[option]);
-  if (!labels.length) return '网页限制解除已保存，但没有启用任何能力。';
+  if (!labels.length) return '网页限制解除已保存，但未勾选任何选项。';
   return `${scopeText}已启用：${labels.join('、')}。`;
 }
 
