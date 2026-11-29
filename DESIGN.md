@@ -1,202 +1,124 @@
-# Design Context
+# 界面设计规范
 
-## Register
+## 界面基调
 
-The repository uses a product UI register. Interfaces are browser-side tools
-that live on top of existing sites. Design should be quiet, reliable,
-task-oriented, and familiar.
+本仓库的界面属于浏览器工具型 UI，运行在已有网站之上，整体应保持克制、稳定、面向任务、符合日常操作习惯。
 
-There are two surface categories:
+界面分为两类：
 
-- **Companion UI**: floating controls, panels, and menu commands that live
-  inside a host page. The user opens one while already working in the host
-  page, checks state or performs one action, then returns to the original
-  page. It should not feel like a landing page, a marketing card grid, or an
-  app trying to take over the host site.
-- **Script-owned pages**: standalone pages fully rendered by the script (for
-  example the JavDB archive page at `/recommend-archive`). There is no host
-  layout to protect, so familiarity means mirroring the host site's own look
-  rather than inventing a separate product theme.
+- **伴生界面**：嵌在宿主页面中的浮动控件、面板和菜单命令。用户通常在浏览原页面时顺手打开，查看状态或执行一次操作后即回到原页面。不要做成落地页、营销卡片墙，也不要喧宾夺主地接管原站点。
+- **脚本独立页**：完全由脚本渲染的独立页面（例如 JavDB 的 `/recommend-archive` 归档页）。这类页面不依赖宿主布局，保持熟悉感的方式是沿用原站点的视觉风格，而不是另造一套独立主题。
 
-Most rules in this document target companion UI; the per-script sections call
-out where script-owned pages differ.
+本文大部分规则针对伴生界面；各脚本小节会单独说明独立页的差异。
 
-## Design Principles
+## 设计原则
 
-- Structure first, decoration second.
-- Familiar controls are a feature: use normal buttons, inputs, radios,
-  checkboxes, tabs, tables, and status messages.
-- Keep the visual system restrained. State, selection, and primary actions earn
-  accent color; inactive decoration does not.
-- Companion UI should stay visually distinct from the host page while keeping
-  its CSS scoped to the script root. Script-owned pages may instead adopt the
-  host site's native styling; script-owned structural CSS is still scoped
-  under the script root.
-- Avoid layout surprises. Hover, focus, data refresh, and state changes should
-  not cause large jumps.
+- 结构优先，装饰其次。
+- 优先使用常见控件：标准按钮、输入框、单选框、复选框、标签页、表格和状态提示。
+- 保持视觉克制。只有状态、选中态和主操作使用强调色，非交互装饰不用。
+- 伴生界面需与宿主页面保持清晰的视觉区分，同时将 CSS 作用域限定在脚本根节点内。脚本独立页可以复用宿主站点的原生样式，但脚本自身的结构性 CSS 仍须限定在脚本根节点下。
+- 避免布局跳动。悬停、聚焦、数据刷新和状态切换都不应引起大幅位移。
 
-## Typography
+## 排版
 
-- Use a system UI font stack such as `system-ui, -apple-system, "Segoe UI",
-sans-serif`.
-- Keep product UI type scales tight. Data labels, buttons, and table text need
-  clarity more than dramatic hierarchy.
-- Reserve large type for key values only when it helps scanning. Do not turn
-  metrics into marketing hero blocks.
-- Keep data text readable under narrow floating panel widths. Long values such
-  as timestamps, Snapshot IDs, URLs, and hostnames need wrapping, truncation, or
-  compact representation.
+- 使用系统 UI 字体栈，例如 `system-ui, -apple-system, "Segoe UI", sans-serif`。
+- 字号层级保持紧凑。数据标签、按钮和表格文字重在清晰可读，不需要夸张的视觉落差。
+- 仅在有助于快速扫读时放大关键数值，不要把指标做成营销大字块。
+- 窄浮动面板中的数据文字也要可读。时间戳、Snapshot ID、URL、主机名等长文本应合理换行、截断或紧凑显示。
 
-## Color
+## 配色
 
-- Default to a restrained product palette: tinted neutral surfaces plus one
-  primary accent.
-- Avoid pure `#000` / `#fff`. Tint neutral surfaces slightly toward the primary
-  hue so they do not read as harsh.
-- Use the primary accent for selected tabs, focus rings, status dots, and
-  primary actions.
-- Use a separate low-saturation danger color for destructive actions.
-- New UI color values should prefer `oklch()` when practical.
-- Web Page Assistant bridges its `--part-*` variables onto the shared widget
-  kit tokens (`--wk-*` from `src/userscripts/shared/`, themed via `[data-wk-theme]` resolved from
-  `prefers-color-scheme`); extend the kit tokens instead of adding new one-off
-  colors.
+- 默认采用克制的工具配色：略带色调的中性表面色，搭配一种主强调色。
+- 避免纯黑 `#000` 和纯白 `#fff`。中性表面色略向主色相偏移，减少生硬感。
+- 主强调色用于选中标签、焦点环、状态点和主操作。
+- 破坏性操作使用单独的低饱和度警示色。
+- 新增界面配色在条件允许时优先使用 `oklch()`。
+- 网页助手通过共享组件套件的变量（`src/userscripts/shared/` 中的 `--wk-*`，由 `[data-wk-theme]` 结合 `prefers-color-scheme` 决定主题）桥接自身的 `--part-*` 变量；需要新颜色时应扩展套件变量，而不是在脚本里零散硬编码。
 
-## Layout
+## 布局
 
-- Floating controls and panels must stay inside the viewport at every saved or
-  dragged position.
-- Panels should use stable dimensions and measured natural height where
-  possible. Avoid filling the viewport with empty content when the panel only
-  has a small amount of data.
-- Use stronger spacing between sections and tighter spacing inside related
-  controls.
-- Avoid nested cards. A bordered section, status box, option block, or table is
-  acceptable; wrapping every element in another card is not.
-- Modal-like dialogs are not the default answer. Prefer the existing floating
-  widget, panel, or settings surface when it already fits the task.
+- 浮动控件和面板无论在初始位置、已保存位置还是拖动后，都必须留在视口内。
+- 面板应采用稳定的尺寸，并尽可能按内容自然高度展开；数据很少时不要撑出大片空白。
+- 区块之间留足间距，相关控件内部保持紧凑。
+- 避免卡片套卡片。带边框的分区、状态框、选项块或表格本身已经够清晰，不必再层层包进卡片。
+- 模态弹窗不是默认方案；如果现有的浮动控件、面板或设置区域就能承接任务，优先复用它们。
 
-## Responsive Behavior
+## 响应式行为
 
-- Responsive rules for floating panels should respond to the panel content
-  width, not only the browser viewport.
-- Keep the viewport media query as a mobile fallback, but do not rely on it as
-  the only narrow-layout trigger.
-- Mobile and narrow-panel layouts must avoid horizontal table dependency for
-  common data views.
-- Buttons and form controls may wrap when needed, but labels must not collide
-  with adjacent content.
+- 浮动面板的响应式规则应响应面板自身的内容宽度，而不是只看浏览器视口宽度。
+- 保留视口媒体查询作为移动端兜底，但不要把它当成窄布局的唯一触发条件。
+- 移动端和窄面板下的常见数据视图不应依赖横向滚动表格。
+- 按钮和表单控件必要时可换行，但标签不能与相邻内容重叠。
 
-## Shared Widget Kit
+## 共享组件套件
 
-- Floating companion UI is built on the widget shell
-  (`web-page-assistant/web-page-assistant-widget-shell.lib.ts`) instead of new
-  per-script shell code. Only Web Page Assistant uses it today; the second
-  script that needs it moves it into `src/userscripts/shared/`.
-- Userscript manager APIs (`GM_*` / `GM.*`) are resolved only in
-  `shared-gm.lib.ts` (`resolveGmApi`).
-- Color, type scale, radius, shadow, and focus-ring tokens come from
-  `shared-tokens.lib.ts` (`--wk-*`); each script passes only its accent color.
-  Dark mode resolves through `resolveTheme`/`applyTheme` (host detection first,
-  `prefers-color-scheme` fallback) and applies via `[data-wk-theme]` on the
-  script root, not per-script media queries.
-- Icons come from `shared-icons.lib.tsx`, a thin wrapper over the `lucide-preact` package (license ships with the package).
-- In-page feedback goes through `shared-toast.lib.tsx`.
-- Extend the kit when a script needs a capability it lacks; keep per-script
-  styles limited to domain presentation.
+- 浮动伴生界面基于组件外壳（`web-page-assistant/web-page-assistant-widget-shell.lib.ts`）构建，不另起一套各脚本私有的外壳代码。当前只有网页助手在使用它；待第二个脚本需要时再迁入 `src/userscripts/shared/`。
+- 用户脚本管理器 API（`GM_*` / `GM.*`）统一在 `shared-gm.lib.ts`（`resolveGmApi`）中解析。
+- 配色、字号、圆角、阴影和焦点环变量来自 `shared-tokens.lib.ts`（`--wk-*`）；各脚本只需传入自己的强调色。深色模式通过 `resolveTheme` / `applyTheme` 决定（优先探测宿主页面，其次回退 `prefers-color-scheme`），通过脚本根节点上的 `[data-wk-theme]` 生效，不由各脚本各自写媒体查询。
+- 图标来自 `shared-icons.lib.tsx`，它是 `lucide-preact` 的轻量封装（许可证随包附带）。
+- 页面内轻提示统一走 `shared-toast.lib.tsx`。
+- 当脚本需要套件尚未提供的通用能力时，直接扩展套件；各脚本自身样式仅负责业务展示。
 
-## Web Page Assistant UI
+## Web Page Assistant（网页助手）界面
 
-- The floating widget shows countdown status and lightweight actions without
-  forcing the user into settings.
-- The widget is always rendered: with no active refresh rule it stays as a
-  dimmed idle dot whose panel explains the idle state and offers the settings
-  entry; its collapsed button opens the dialog directly. Expanded, an active
-  widget's button becomes a pill that hugs the icon and countdown, while the
-  idle dot keeps its round shape.
-- The widget sits in a host page corner, so collapsed it must not get in the
-  way: only the visible button takes pointer events (the rest of its box lets
-  clicks through to the host page), hover expands only after a 350ms intent
-  delay, and focus expands it only when keyboard-visible (a mouse click or a
-  dialog returning focus does not). Coarse pointers toggle expansion by
-  clicking the widget button instead.
-- Drag, clamping, hover disclosure and compact-panel placement come from the
-  shared widget kit parts; the widget does not dock to screen edges. Clamping
-  uses the round button itself, so it reaches every edge; on the left half of
-  the screen the pill and panel open to the right instead of to the left.
-- The dragged position is saved per hostname, so moving the widget off one
-  site's corner controls leaves other sites alone; a site without its own
-  position starts in the bottom-right corner of the viewport, measured
-  without scrollbars.
-- The settings dialog owns scope selection, refresh settings, unlocker
-  capability toggles, status boxes, and destructive delete actions.
-- Presentation responsibilities belong in presentation support modules:
-  scoped styles, icons, dialog contract, widget markup, and dialog markup.
-  Icons come from the shared `shared-icons` module (lucide-preact).
-- Runtime state, storage, refresh timers, widget positioning, and unlocker
-  behavior should stay outside presentation modules.
-- Page and site scope labels must remain clear; users need to know whether a
-  rule applies to the current URL or the whole hostname.
+- 浮动控件直接展示倒计时状态和常用快捷操作，不必让用户每次都进设置弹窗。
+- 浮动控件始终渲染：没有生效的刷新规则时，以弱化的圆点停驻，展开面板说明当前为空闲状态并提供设置入口；收起状态下点击圆钮直接打开设置弹窗。展开时，活跃控件的按钮变为包裹图标和倒计时的胶囊形态，空闲圆点则保持圆形。
+- 控件位于宿主页面角落，收起时不能遮挡页面交互：仅可见圆钮响应指针事件（容器其余区域穿透点击到宿主页面）；悬停需停留 350ms 才展开，防止鼠标路过误触；聚焦仅在键盘可见焦点时展开（鼠标点击或关闭弹窗后焦点回落不触发）。触屏等粗指针设备改为点击圆钮切换展开。
+- 拖动、边界约束、悬停展开和紧凑面板定位均复用共享组件套件能力，控件不自动贴边吸附。边界约束以圆钮本身为基准，使其可贴近屏幕各边；当控件位于屏幕左半边时，胶囊和面板改为向右展开。
+- 拖动后的位置按 hostname 分别保存，在某个网站移开角落控件不会影响其他网站；未保存过位置的网站默认停在视口右下角（扣除滚动条宽度）。
+- 设置弹窗负责范围选择、刷新配置、限制解除开关、状态展示和删除操作。
+- 界面展示逻辑归入展示辅助模块：局部样式、图标、弹窗状态模型、控件结构和弹窗结构。图标统一取自 `shared-icons`（`lucide-preact`）。
+- 运行时状态、持久化存储、刷新定时器、控件定位和限制解除逻辑应留在展示模块之外。
+- 「当前页面」和「整个站点」的范围标签必须清晰明确，让用户一眼分清规则作用于当前 URL 还是整个主机名。
 
-## Feishu Preview Image Export UI
+## Feishu Preview Image Export 界面
 
-- The installable surface is a userscript menu command plus transient in-page
-  toast feedback (shared-kit toaster on a script-owned root); no alert() and no
-  persistent floating UI.
-- Keep feedback direct and operational: progress while fetching, the exported
-  file name on success, and a concrete Chinese failure reason on error (raw
-  internal errors stay in the console).
-- File names should be sanitized from the Feishu document title and remain
-  understandable to the user.
+- 安装后仅提供一个脚本管理器菜单命令，配合页面内短暂的 toast 提示（基于挂载在脚本根节点上的共享 toast 组件），不使用 `alert()`，也不提供常驻浮动控件。
+- 提示语直接、明确：抓取时显示进度，成功时显示导出文件名，失败时给出具体的中文原因（原始内部错误只输出到控制台）。
+- 导出文件名从飞书文档标题清洗而来，保持可读易懂。
 
-## JavDB Recommend Archive UI
+## JavDB Recommend Archive 界面
 
-- The surface is a quiet navbar entry on JavDB pages plus a script-owned archive page rendered at `/recommend-archive`; no floating panel.
-- The archive page mirrors the site's native look through the Site Chrome module: deploy-fingerprinted stylesheet URLs and navigation come from the live homepage, resolve against its response/base URL, and stay inactive until every screen-applicable stylesheet loads within one 12-second deadline. Native mode requires computed navigation, button, and box styles; any missing, failed, timed-out, or ineffective resource is removed before the complete readable fallback remains active. The style probe lives outside the archive root, is non-interactive, and never uses `.movie-list`.
-- Script-owned styles stay scoped under `.jdb-ra` and own only what the site CSS does not cover: toolbar, period section headers, grid column count, and uncropped covers. Once a card or list carries an external enhancement marker, its observable cover mode and inline layout win over the archive defaults.
-- When another userscript decorates a native-style movie grid, the archive treats that grid's effective column count, gaps, and cover mode as the compatibility seam and applies them only to undecorated later period grids. Copied inline values are individually owned and released if that grid is later decorated, without changing values the other script wrote. Compatibility is verified against Tampermonkey and `JAV老司机-新` 2.8.4.8 DOM markers; the archive does not call that script's private functions.
-- Browsing is one scrollable stream of period sections (newest first) that auto-loads older periods via a sentinel. Navigation appends the adjacent next section when it matches the stream cursor; distant or reverse navigation re-anchors the stream at the target period so intermediate periods are neither fetched nor rendered.
-- Navigation payloads and the full-search index are separate caches. Search index admission must not evict browsing payloads; detail transport remains single-flight per period and uses consumer leases so cancellation only aborts a request after its last consumer releases it.
-- Full-archive search renders each matching Period exactly once as it arrives. Browse and search share the Period Section module: metadata is inserted as text, filtering uses archive-owned markers, and a loading section keeps the same `section` and `.movie-list` nodes after data arrives. Identical payloads keep externally attached card controls and listeners. Off-screen Period sections may use browser-native rendering containment, but DOM order and externally decorated movie grids remain stable for multi-userscript compatibility.
-- Movie cards reuse the site's native `movie-list` markup and link directly to the site's `/v/<id>` detail pages. Covers are landscape and must render uncropped (`contain`); release dates share the restrained metadata row with scores instead of adding another card section.
-- All glyphs are inline Lucide SVGs (this script keeps its own few vendored Lucide paths because its card stream stays string-rendered; bundled into the installation file); never emoji. Buttons keep icon plus text.
-- The search box is disambiguated by a segmented control (loaded stream vs. all periods): the loaded segment filters instantly on input, the all-periods segment runs the stoppable full-archive search from an explicit submit (Enter or the search button).
-- Period sections render gray skeleton cards at the native card aspect ratio (`padding-top: 67%`) while loading, swapped wholesale when data arrives; a failed cover image yields a labelled placeholder box instead of a hidden hole.
-- On narrow viewports (<769px) the sticky toolbar becomes two fixed rows (period navigation, then search and actions), with anchor scroll margins recalculated to match.
-- Site Chrome startup is idempotent and independent from Catalog loading. It reuses existing navigation, owns its hamburger listeners and injected resources, preserves an existing or late-selected theme, and cannot re-enable native mode after archive disposal.
+- 入口为 JavDB 顶部导航栏中的一个低调链接，点击后在 `/recommend-archive` 渲染脚本独立归档页，不设浮动面板。
+- 归档页通过站点外观模块（Site Chrome）复刻官网视觉：从官网首页实时获取带部署哈希的样式表 URL 和导航结构，按其响应地址和基础 URL 解析路径，在 12 秒时限内等所有屏幕样式加载完毕后才切入官网样式模式。启用官网模式要求导航、按钮和卡片的计算样式均已生效；任一资源缺失、失败、超时或未生效时，都会先移除已注入资源，再继续使用完整可读的内置兜底样式。样式探针位于归档页根节点之外、不可交互，且不使用 `.movie-list`。
+- 脚本自有样式全部限定在 `.jdb-ra` 下，只覆盖官网样式未定义的区域：工具栏、期数区块标题、栅格列数和完整封面展示。一旦卡片或列表带有外部增强脚本的标记，则以其实际封面模式和内联布局为准，不强行覆盖。
+- 当其他用户脚本装饰了官网风格的影片列表时，归档页以该列表实际生效的列数、间距和封面模式为兼容依据，仅同步给后续未被装饰的期数列表。本脚本复制的内联样式值各自独立记录，一旦该列表后来被外部脚本接管即自动释放，不改动外部脚本写入的属性。兼容性按 Tampermonkey 与 `JAV老司机-新` 2.8.4.8 的公开 DOM 标记核对，不调用其内部函数。
+- 浏览区为单条按期排列的滚动流（最新期在前），通过底部哨兵自动加载更早期数。若跳转目标正好是流末尾的相邻下一期，则直接追加；远距离或反向跳转则以目标期重新起流，不请求也不渲染中间期数。
+- 浏览数据与全期搜索索引使用独立缓存。写入搜索索引不得挤占浏览缓存；同期的详情请求保持单飞复用，并通过使用方租约管理取消，只有在最后一个使用方释放后才真正中止请求。
+- 全期搜索按返回顺序渲染每个匹配的期数，且每期只渲染一次。浏览和搜索共用期数区块模块：元信息以纯文本写入，过滤依赖脚本自有标记，加载中的区块在数据到达后复用同一个 `section` 和 `.movie-list` 节点；数据未变时保留外部脚本挂载的卡片控件和监听器。屏外期数区块可使用浏览器原生渲染裁剪，但需保持 DOM 顺序与外部已装饰列表稳定，以兼容多脚本协作。
+- 影片卡片复用官网原生 `movie-list` 结构，并直链官网 `/v/<id>` 详情页。封面为横版，必须完整显示不裁切（`contain`）；发售日期与评分放在同一条简洁的元信息行内，不额外增加卡片分区。
+- 所有图标均为内联 Lucide SVG（因卡片流保持字符串渲染，本脚本自带少量 vendored Lucide 路径并随安装文件打包），不使用 emoji。按钮保持「图标 + 文字」形式。
+- 搜索框通过分段控件区分范围（「已加载」与「全部期数」）：在「已加载」下输入即实时过滤；在「全部期数」下需显式提交（按回车或点击搜索按钮）才启动可随时停止的全期搜索。
+- 期数区块加载中显示与官网卡片同宽高比（`padding-top: 67%`）的灰色骨架占位卡，数据到达后整批替换；封面加载失败时显示带文字标签的占位框，避免留出空白洞。
+- 窄视口（`<769px`）下吸顶工具栏分为固定两行（第一行为期数导航，第二行为搜索与操作），并同步重新计算锚点滚动边距。
+- 站点外观启动过程幂等且与目录加载解耦：复用已有导航、自行管理汉堡菜单监听器与注入资源、保留已有或稍后切换的主题，且在归档页销毁后不会重新启用官网模式。
 
-## Components
+## 组件规范
 
-- Use real `button type="button"` controls for clickable actions.
-- Icon-only buttons must have `aria-label`.
-- Decorative icons should be hidden from assistive technology with
-  `aria-hidden="true"`.
-- Tabs should preserve stable action IDs and selected state.
-- Inputs, radios, checkboxes, and selects should keep native affordances.
-- Express selected state through both the control and its container (for
-  example `accent-color` plus a border or background change), not the control
-  alone.
-- Focus-visible state is required for keyboard access.
-- Disabled state should be visually distinct and functionally disabled.
+- 可点击操作必须使用真正的 `button type="button"`。
+- 纯图标按钮必须提供 `aria-label`。
+- 装饰性图标应添加 `aria-hidden="true"`，对辅助技术隐藏。
+- 标签页应保持稳定的操作 ID 和选中态。
+- 输入框、单选框、复选框和下拉框应保留原生交互特征。
+- 选中态应同时体现在控件本身及其容器上（例如 `accent-color` 配合边框或背景变化），不要只改控件本身。
+- 必须提供 `focus-visible` 焦点样式，保证键盘可访问。
+- 禁用态应在视觉和功能上都明确表现为不可用。
 
-## Motion
+## 动效
 
-- Most transitions should stay between 150ms and 250ms.
-- Motion should express state changes: panel open/close, hover affordance,
-  focus, loading, or reveal.
-- Do not add decorative motion that delays the user.
-- Respect `prefers-reduced-motion`.
+- 大多数过渡动画时长控制在 150ms 到 250ms 之间。
+- 动效只用于表达状态变化：面板展开/收起、悬停反馈、聚焦、加载或显隐切换。
+- 不添加拖慢操作的装饰性动画。
+- 尊重 `prefers-reduced-motion`。
 
-## Banned Patterns
+## 禁止项
 
-- No gradient text.
-- No thick side-stripe card decoration.
-- No glassmorphism as the default visual language.
-- No repeated icon-plus-heading card grids to fill space.
-- No standard action hidden behind custom non-button controls.
-- No wide table forced into a narrow floating panel when compact rendering is
-  available.
-- No global CSS selectors that can style the host page unintentionally.
-- No native `alert()` / `confirm()` for in-page feedback; use the kit toast.
-- No emoji, icon fonts, or CSS-drawn icons in script UI; use the kit's
-  Lucide icons (`shared-icons`, backed by lucide-preact).
+- 禁止渐变文字。
+- 禁止粗色条侧边装饰的卡片。
+- 禁止把毛玻璃效果当成默认视觉语言。
+- 禁止为填满空间而堆砌「图标 + 标题」卡片网格。
+- 禁止用非按钮元素伪装标准点击操作。
+- 有紧凑展示方案时，禁止把宽表格硬塞进窄浮动面板。
+- 禁止编写可能误伤宿主页面的全局 CSS 选择器。
+- 页面内反馈禁止使用原生 `alert()` / `confirm()`，统一改用组件套件的 toast。
+- 脚本界面禁止使用 emoji、图标字体或纯 CSS 手绘图标，统一使用套件的 Lucide 图标（`shared-icons`，基于 `lucide-preact`）。

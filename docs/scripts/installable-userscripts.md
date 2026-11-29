@@ -1,4 +1,4 @@
-# Installable Userscripts
+# 可安装脚本清单
 
 本页列出当前可直接安装到 Tampermonkey、Violentmonkey、Greasemonkey 等管理器的 userscript。
 

@@ -88,7 +88,7 @@ export async function runScript(window, fetchImpl, extraGlobals = {}, storage = 
     URLSearchParams,
     TextDecoder,
     // Node 全局 atob 与浏览器同为严格语义（非法 base64 抛 InvalidCharacterError），直接传入；
-    // 不要用 Buffer 包装——宽容解码会吞掉 decrypt 产出的非法字符，掩盖签名链错误
+    // 不要用 Buffer 包装——宽容解码会忽略 decrypt 产出的非法字符，掩盖签名链错误
     atob,
     Uint8Array,
     DOMParser: window.DOMParser,

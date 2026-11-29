@@ -28,7 +28,7 @@
 - 自动刷新：为当前页面或整个站点设置刷新间隔，支持预设时间和自定义时间。
 - 刷新控制：浮动控件显示倒计时，可暂停、继续或删除当前刷新规则。
 - 网页限制解除：可按需允许文本选择、复制 / 剪切、右键菜单、拖拽，并可抑制离开页面确认。
-- 持久设置：优先使用 userscript manager storage；运行环境不支持时回退到页面 `localStorage`。
+- 持久设置：优先使用脚本管理器存储；运行环境不支持时回退到页面 `localStorage`。
 
 使用注意：
 
@@ -98,7 +98,7 @@ JS/TS、Markdown、YAML 与 JSON；
 `git fetch origin master` 刷新基线，再运行
 `node scripts/version-plan.mjs plan --target '<安装身份>=<目标版本>'`（多个目标重复传参），
 在不写文件的情况下查看全部可安装脚本从 `origin/master` 基线到目标版本的完整计划。
-目标版本按 `PRODUCT.md`「Version Policy」：默认 patch；minor（有用户能感知的新能力）
+目标版本按 `PRODUCT.md`「版本策略」：默认 patch；minor（有用户能感知的新能力）
 与 major（含 0.x→1.0）须先经维护者确认。改 metadata、
 重建后合入。
 检查 `bash scripts/check.sh` 先跑 `npm run verify`，再按当时的 `origin/master` 基线校验版本计划。
@@ -118,7 +118,7 @@ JS/TS、Markdown、YAML 与 JSON；
 
 ## 文档入口
 
-- [PRODUCT.md](PRODUCT.md)：产品上下文、用户、边界、数据原则和版本策略。
-- [DESIGN.md](DESIGN.md)：注入式 userscript UI 的设计上下文和组件规则。
+- [PRODUCT.md](PRODUCT.md)：产品定位、使用者、边界、数据原则和版本策略。
+- [DESIGN.md](DESIGN.md)：注入式 userscript 界面的设计规范和组件规则。
 - [docs/scripts/installable-userscripts.md](docs/scripts/installable-userscripts.md)：可安装 userscript 列表和迁移说明。
 - [docs/script-template.md](docs/script-template.md)：新建或迁移 userscript 时需要维护的 metadata。

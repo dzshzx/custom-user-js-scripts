@@ -1,102 +1,59 @@
-# Product Context
+# 产品说明
 
-## Register
+## 产品定位
 
-This project is a product UI workspace. Design and engineering choices should
-serve task completion inside browser pages, not marketing presentation.
+本仓库是一个工具型浏览器用户脚本（userscript）工作区，所有设计与工程决策均服务于页面内的实际任务完成，不追求营销展示效果。
 
-## Product Purpose
+## 目标与用途
 
-`custom-user-js-scripts` is a personal browser userscript workspace. It stores
-standalone scripts that can be installed directly into Tampermonkey,
-Violentmonkey, Greasemonkey, or similar userscript managers.
+`custom-user-js-scripts` 是个人浏览器用户脚本集合，存放可直接安装到 Tampermonkey、Violentmonkey、Greasemonkey 等脚本管理器的独立脚本。
 
-The product value is practical browser-side automation: small tools that run in
-the current page, keep user data local, and avoid custom backend dependencies
-unless a task explicitly introduces one.
+核心价值是轻量的浏览器端自动化：在当前页面直接完成小任务，用户数据留在本地，除非任务明确要求，否则不引入自建后端依赖。
 
-## Primary Users
+## 主要使用者
 
-- The repository maintainer, who installs and iterates these scripts in a local
-  browser workflow.
-- Technical users who are comfortable installing `.user.js` files and checking
-  userscript manager `@match` / `@grant` prompts.
-- Future agents working in the repository, who need stable product boundaries
-  before changing scripts, UI, storage, or documentation.
+- 仓库维护者：在本地浏览器工作流中安装并持续迭代这些脚本。
+- 熟悉安装 `.user.js` 文件、能自行审阅 `@match` / `@grant` 权限提示的技术用户。
+- 后续在仓库中协作的 Agent：在修改脚本、界面、存储或文档前，需要明确的产品边界。
 
-## Core Jobs
+## 核心诉求
 
-- Let users complete small browser-page tasks without leaving the current page.
-- Keep installed scripts self-contained and directly installable.
-- Preserve local configuration and history across script updates.
-- Make script paths, metadata, update URLs, and support modules easy to audit.
-- Keep sensitive account data out of DOM, logs, storage exports, and repository
-  files.
+- 让用户在不离开当前页面的前提下完成轻量操作。
+- 保持已安装脚本自包含、可直接安装。
+- 脚本更新时保留本地配置与历史记录。
+- 让脚本路径、元信息、更新地址和辅助模块易于审查。
+- 敏感账号信息不得进入 DOM、日志、导出存储或仓库文件。
 
-## Non-Goals
+## 非目标
 
-- This is not a browser extension project.
-- This is not a SaaS app, hosted dashboard, or public web product.
-- Installed scripts do not load code at runtime. Runtime npm dependencies are
-  bundled into the `dist/` installable by esbuild, never pulled in through
-  `@require`; the bundle stays unminified so it remains auditable, and scripts
-  do not depend on remote services.
-- Do not treat userscript manager sync, `localStorage`, or exported JSON as a
-  cloud source of truth.
-- Do not bypass service-side permissions, login boundaries, paywalls, or access
-  controls.
+- 不是浏览器扩展项目。
+- 不是 SaaS 应用、托管看板或面向公众的 Web 产品。
+- 已安装脚本不在运行时动态拉取远程代码。运行时 npm 依赖由 esbuild 直接打包进 `dist/` 安装文件，不通过 `@require` 引入；打包产物保持不压缩以便审查，脚本本身不依赖外部服务。
+- 不把脚本管理器同步、`localStorage` 或导出的 JSON 当作云端权威数据源。
+- 不绕过服务端权限校验、登录边界、付费墙或访问控制。
 
-## Data Principles
+## 数据原则
 
-- Keep persisted storage keys stable unless a task explicitly includes a data
-  migration.
-- Prefer userscript manager storage for long-lived userscript data, then fall
-  back to page `localStorage` when manager storage is unavailable.
-- Debug output must be opt-in and sanitized.
+- 除非任务明确包含数据迁移，否则持久化存储 key 保持稳定不变。
+- 长期用户数据优先写入脚本管理器存储，脚本管理器不支持时再回退到页面 `localStorage`。
+- 调试输出必须默认关闭，仅在显式开启时输出，且经过脱敏处理。
 
-## Installability Principles
+## 可安装性原则
 
-- A multi-module script is installed only from its generated
-  `dist/<script-id>.user.js` bundle; its `@downloadURL` and `@updateURL` both
-  point at that raw `master` path.
-- `@name`, `@namespace`, and persisted storage keys are part of the installed
-  script contract.
+- 多模块脚本仅通过构建生成的 `dist/<script-id>.user.js` 单文件安装，其 `@downloadURL` 和 `@updateURL` 均指向该文件在 `master` 分支上的 raw 路径。
+- `@name`、`@namespace` 和持久化存储 key 共同构成已安装脚本的兼容契约，不得随意更改。
 
-## Version Policy
+## 版本策略
 
-- Use the maintainer's existing release decision for the task. If the release
-  decision is missing, prepare and validate the changes on the task branch,
-  then ask before landing on `master`. Script managers key update discovery
-  and cache refresh on `@version`.
-- Dependency updates from the weekly batch have a standing release decision;
-  its rules are in fleet-state
-  `docs/runbooks/versioning/dependency-weekly-upgrade.md`.
-- Default each target `@version` to the next patch. A minor (the release adds
-  a capability the user can notice) and a major (including `0.x` -> `1.0.0`)
-  need the maintainer's confirmation first. Internal refactors, directory
-  moves, and internal storage-format migrations that keep compatible reads are
-  not breaking changes.
-- Retiring a script takes two releases. First publish a final patch whose
-  dist only tells installed users the script is no longer maintained. Then
-  delete the entry and dist together and add `{namespace, name, lastVersion}`
-  to `retired-userscripts.json`, where `lastVersion` is that published final
-  version.
-- Release steps (version plan, the gate, fast-forward of `master`)
-  are in README.md "开发与验证". Fast-forwarding `master` is the external
-  publication boundary, because raw `@downloadURL` / `@updateURL` endpoints
-  read `master`.
-- A userscript change may keep its version only when the user explicitly chose
-  not to release it yet; installed copies then remain on the prior version.
-  Once a bumped version reaches `master`, treat it as immutable and publish any
-  correction under the next patch version.
-- Do not use repository `package.json` version as a substitute for installable
-  userscript versions.
+- 按维护者为当前任务确定的发版结论执行。若尚未明确是否发版，先在任务分支上完成改动和验证，合入 `master` 前再向维护者确认。脚本管理器依据 `@version` 发现更新并刷新缓存。
+- 每周例行依赖批量更新沿用既定发版规则，详见 `fleet-state` 的 `docs/runbooks/versioning/dependency-weekly-upgrade.md`。
+- 目标 `@version` 默认递增 patch 版本。涉及用户可感知新能力的 minor 版本，以及 major 版本（含 `0.x` 升至 `1.0.0`），须先经维护者确认。内部重构、目录调整以及保持向后兼容读取的存储结构迁移，均不算破坏性变更。
+- 停用某个脚本分两次发布：先发布最后一个 patch 版本，打包后的 `dist/` 仅提示已安装用户该脚本停止维护；随后一起删除入口与 `dist/`，并将 `{namespace, name, lastVersion}` 登记到 `retired-userscripts.json`（其中 `lastVersion` 为该停更版版本号）。
+- 具体发版流程（版本计划、合入前检查、快进推送 `master`）见 `README.md`「开发与验证」。由于 `@downloadURL` / `@updateURL` 直接读取 `master`，快进推送 `master` 即视为对外发布。
+- 只有在维护者明确选择暂不发版时，脚本改动才可保持原版本号，此时已安装副本继续停留在旧版本。某个新版本一旦合入 `master`，即视为不可变，后续修正必须递增下一个 patch 版本。
+- 不要用仓库根目录 `package.json` 的版本号代替可安装脚本的 `@version`。
 
-## Maintenance Principles
+## 维护原则
 
-- Keep script modules small enough to navigate. A single code file should
-  ideally remain under 600 lines; complex scripts should deepen into
-  script-scoped support modules instead of growing monolithic entrypoints.
-- Preserve existing support-module boundaries when they already express real
-  product responsibilities, such as settings, storage, runtime, presentation,
-  shell, renderer, archive, and sync.
+- 保持脚本模块短小易读，单个代码文件尽量不超过 600 行；复杂脚本应拆分为同脚本目录下的辅助模块，避免入口文件不断膨胀。
+- 保留已能清晰表达职责的辅助模块边界，如 settings、storage、runtime、presentation、shell、renderer、archive、sync 等。

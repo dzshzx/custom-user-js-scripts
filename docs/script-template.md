@@ -1,11 +1,11 @@
-# Script Template Notes
+# 脚本模板说明
 
 复制当前模板脚本创建新脚本时，优先修改这些字段。单文件脚本默认放在 `src/userscripts/<script-id>/<script-id>.user.js`；需要拆分模块的脚本改用「多模块形态」：metadata 放在 `src/userscripts/<script-id>/<script-id>.entry.ts`（TypeScript ESM 入口，不写 `@require`，`@downloadURL`/`@updateURL` 指向 `dist/<script-id>.user.js` raw 路径），同目录 `*.lib.ts`（含 JSX 用 `*.lib.tsx`）用 import/export 组织，相对导入写 `.ts`/`.tsx` 扩展名、类型只用 `import type`，`npm run build` 只产出 dist 单文件。
 
 - `@name`: 脚本名称。
 - `@name:zh-CN` / `@name:en`: 脚本有中文用户界面或跨语言使用场景时，补充本地化名称。
 - `@namespace`: 通常使用仓库地址或个人域名。
-- `@version`: 档位规则见 `PRODUCT.md`「Version Policy」，发版步骤见 README「开发与验证」。多模块脚本的版本写在 entry metadata。
+- `@version`: 档位规则见 `PRODUCT.md`「版本策略」，发版步骤见 README「开发与验证」。多模块脚本的版本写在 entry metadata。
 - `@description`: 简短说明脚本功能。
 - `@description:zh-CN` / `@description:en`: 脚本有本地化名称时，同步补充本地化简介。
 - `@match`: 脚本生效的网址规则。
