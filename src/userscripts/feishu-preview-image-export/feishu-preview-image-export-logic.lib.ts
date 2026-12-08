@@ -129,7 +129,7 @@ function createImageExportRuntime(
     const frameDocument = frame.contentDocument;
     const view = frameDocument?.defaultView as (Window & typeof globalThis) | null;
     if (!frameDocument || !view) {
-      // 顶层文档不能当替身：它的 click 处理器会拦下这次点击，下载静默失败。
+      // 不能回退到顶层文档：它的 click 处理器会拦下这次点击，下载静默失败。
       frame.remove();
       throw new Error('Download frame has no document');
     }
