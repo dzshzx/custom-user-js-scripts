@@ -43,8 +43,10 @@ export function installUrlIssues(metadata, expectedPath) {
   }
   const issues = [];
   if (download !== update) issues.push('@downloadURL and @updateURL differ');
-  if (!download.endsWith(`/${expectedPath}`)) {
-    issues.push(`@downloadURL must end with /${expectedPath} (the script's own path)`);
+  // 脚本管理器按这个地址检查更新：只认 master 分支上该脚本自己的 raw 路径，快进推送 master 即对外发布。
+  const masterRaw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/master\//;
+  if (!masterRaw.test(download) || !download.endsWith(`/master/${expectedPath}`)) {
+    issues.push(`@downloadURL must be https://raw.githubusercontent.com/<owner>/<repo>/master/${expectedPath}`);
   }
   return issues;
 }
