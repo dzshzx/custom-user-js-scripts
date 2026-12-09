@@ -119,7 +119,7 @@ test('check-userscripts rejects an entry whose install URLs do not point at its 
   const result = runLint(workspace);
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /master\/dist\/paired\.user\.js/);
+  assert.match(result.stderr, /must end with \/dist\/paired\.user\.js/);
 });
 
 test('check-userscripts rejects an entry whose dist bundle is missing', async () => {
@@ -158,17 +158,7 @@ test('check-userscripts rejects a single-file script whose install URLs do not p
   });
   const result = runLint(workspace);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr + result.stdout, /master\/src\/plain\.user\.js/);
-});
-
-test('check-userscripts rejects install URLs that are not the master raw path', async () => {
-  const mainBranch = 'https://raw.githubusercontent.com/example/repo/main/src/plain.user.js';
-  const workspace = await createWorkspace({
-    'plain.user.js': userscriptMetadata({ name: 'Plain Script', downloadURL: mainBranch, updateURL: mainBranch }),
-  });
-  const result = runLint(workspace);
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr + result.stdout, /\/master\/src\/plain\.user\.js/);
+  assert.match(result.stderr + result.stdout, /must end with \/src\/plain\.user\.js/);
 });
 
 test('check-userscripts rejects a single-file script whose @downloadURL and @updateURL differ', async () => {
