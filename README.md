@@ -107,8 +107,8 @@ JS/TS、Markdown、YAML 与 JSON；
 再一起删入口与 dist 并登记进 `retired-userscripts.json`（`lastVersion` 填停更版），
 版本计划记为 removed。
 
-合入用 `wt land`：它把任务分支接到最新的 `origin/master` 上，在这个提交上跑检查，
-通过后把同一个提交快进推送到 `master`；`master` 在此期间前进时它自己重来。
+合入前先跑 `wt check`：它把任务分支接到最新的 `origin/master` 上，在这个提交上跑检查并记下通过。
+再用 `wt land` 把查过的改动快进推送到 `master`；推送时 `master` 已前进它自己重来。
 `master` 的 ruleset 禁止删除与非快进。CI 每天一次在干净的托管机器上对 `master`
 跑同一个检查，手动复跑用 `gh workflow run ci.yml`。
 已进入 `master` 的版本视为不可变，后续修复使用下一个 patch。若维护者明确选择
