@@ -21,7 +21,7 @@
 
 ## Web Page Assistant / 网页助手
 
-网页助手是一个通用网页辅助脚本；页面右下角常驻浮动控件，有匹配的刷新规则时显示倒计时，未启用刷新时显示可打开设置的圆钮。控件收起时只占圆钮本身，周围不挡网页按钮；鼠标在圆钮上停留片刻才展开面板，路过不会弹出。圆钮可以拖动，位置按网站分别记住：在某个网站挡住按钮时拖开，不影响其他网站；没拖过的网站显示在右下角（让开页面滚动条）。设置也可经脚本管理器菜单打开，配置支持“当前页面”和“整个站点”两个范围。
+网页助手是通用网页辅助脚本：页面右下角常驻浮动控件，有匹配的刷新规则时显示倒计时，否则显示可打开设置的圆钮；收起时不挡网页按钮，可拖动，位置按网站分别记住。设置也可经脚本管理器菜单打开，配置分“当前页面”和“整个站点”两个范围。
 
 主要功能：
 
@@ -48,7 +48,7 @@ JavDB Recommend Archive 运行在 JavDB 官网（javdb.com 及 javdb575.com、ja
 
 - 瀑布流浏览：从上次浏览的期数开始按期流式渲染，期数选择框同步显示恢复的期数；可选择最新一期直接跳转。滚动到底自动加载更早的期数；相邻未加载期会沿当前流追加，远距离或反向跳转则直接以目标期重建流，不再请求中间期，并记住浏览位置。刷新期数与清缓存均保留浏览位置。
 - 影片列表：横版封面完整显示（不裁切），卡片展示番号、评分与发售日期，点击直达官网影片详情页。
-- 多脚本适配：若其他 JavDB 增强脚本接管影片列表，后续未接管列表会同步其实际列数、间距和封面模式；列表后来被接管时会释放本脚本复制的 inline 值。兼容范围按 Tampermonkey 与 `JAV老司机-新` 2.8.4.8 的公开 DOM 表现核对，不依赖第三方内部函数。
+- 多脚本适配：若其他 JavDB 增强脚本接管影片列表，后续未接管列表会同步其实际列数、间距和封面模式；列表后来被接管时会释放本脚本复制的 inline 值。
 - 本地缓存：期数目录缓存 6 小时，过期后从最新页读取到首个已知期即停止并复用历史尾部，每 30 天做一次完整校验；最新一期详情缓存 2 小时，历史详情缓存 30 天，逐期存入页面 IndexedDB，并最多保留最近使用的 48 期。全期搜索使用独立的紧凑索引，不挤占浏览缓存，首次补全后同一目录可纯本地搜索。
 - 性能与容错：搜索结果按期增量追加，屏外区块延迟渲染，内存详情按最近使用保留 24 期（分代淘汰，最多暂留 48 期）；同一期的并发详情请求会合并，并在不再需要时取消，超时或可重试错误最多尝试 3 次。工具栏可手动刷新期数或清除本脚本缓存。
 - 搜索：已加载内容即时过滤，以及全期关键词搜索（逐期扫描、可随时停止）。
@@ -69,50 +69,9 @@ JavDB Recommend Archive 运行在 JavDB 官网（javdb.com 及 javdb575.com、ja
 
 ## 开发与验证
 
-日常开发与 CI 使用 `.node-version` 指定的 Node.js 26 LTS。最低兼容版本为 Node.js 22.18。
+浏览器准备与人工验收边界见 [测试说明](docs/testing.md)；检查入口与各项内容见 `package.json` 的 scripts、`scripts/verify.mjs` 与 `scripts/check.sh` 的头注释。
 
-```bash
-npm ci
-npm run test:prepare # 项目锁定的 Playwright CLI 安装对应 Chromium 和系统依赖
-npm run verify      # 一次构建、产物一致性、metadata lint、tsc 类型检查、ESLint、Biome 认知复杂度、全部测试
-bash scripts/check.sh # 合入前检查：npm run verify 加版本计划核对
-```
-
-`npm run lint` 与 `npm test` 可独立运行，会先自动构建；`npm run lint` 依次跑 metadata 检查、`tsc`（strict，只做类型检查）、ESLint 与 Biome（每个函数的认知复杂度不超过 15，上限写在 `biome.json`），单独类型检查用 `npm run typecheck`。
-`src/` 源码是 TypeScript：类型由 esbuild 擦除，影响产出的编译选项固定在 `scripts/lib/jsx-build-options.mjs`，`tsconfig.json` 只管类型检查，收紧类型不会改变安装产物。完整入口要求所有测试通过，
-任何 skip、todo 或过滤参数都会失败。
-项目在 `package.json` devDependencies 精确锁定 Playwright，测试脚本从那里读取版本；测试只加载本项目依赖和该版本的默认 Chromium，
-缺依赖或浏览器直接报错。
-聚焦调试使用 `node --import ./scripts/jsx-loader.mjs --test test/<name>.test.mjs`（加载器让测试直接导入 `.ts`/`.tsx` 源码）；它不代表完整验收。
-浏览器准备与人工验收边界见 [测试说明](docs/testing.md)。
-
-提交前运行 `scripts/format.sh`：prettier（版本锁在 `package.json` devDependencies）重排
-JS/TS、Markdown、YAML 与 JSON；
-`scripts/format.sh --check` 只检查，`npm run verify` 的检查阶段会运行它，格式不一致即失败。`dist/`、
-`package-lock.json` 是生成物或锁文件，不参与重排。
-纯格式重排提交登记在 `.git-blame-ignore-revs`，本地可用
-`git config blame.ignoreRevsFile .git-blame-ignore-revs` 让 blame 跳过它们。
-
-脚本的 raw `@downloadURL` / `@updateURL` 直接读取 `master`，因此合并带新
-`@version` 的提交就是外部发布。修改版本前先运行
-`git fetch origin master` 刷新基线，再运行
-`node scripts/version-plan.mjs plan --target '<安装身份>=<目标版本>'`（多个目标重复传参），
-在不写文件的情况下查看全部可安装脚本从 `origin/master` 基线到目标版本的完整计划。
-目标版本按 `PRODUCT.md`「版本策略」：默认 patch；minor（有用户能感知的新能力）
-与 major（含 0.x→1.0）须先经维护者确认。改 metadata、
-重建后合入。
-检查 `bash scripts/check.sh` 先跑 `npm run verify`，再按当时的 `origin/master` 基线校验版本计划。
-首次发版、基线未知、脚本集合不完整、孤立 dist、降级或生成副本版本不一致
-都会暂停；其余递增直接通过。下架脚本分两次发布：先发只提示停止维护的停更版，
-再一起删入口与 dist 并登记进 `retired-userscripts.json`（`lastVersion` 填停更版），
-版本计划记为 removed。
-
-合入用 `wt land`：它把任务分支接到最新的 `origin/master` 上，在这个提交上跑检查，
-通过后把同一个提交快进推送到 `master`；`master` 在此期间前进时它自己重来。
-`master` 的 ruleset 禁止删除与非快进。CI 每天一次在干净的托管机器上对 `master`
-跑同一个检查，手动复跑用 `gh workflow run ci.yml`。
-已进入 `master` 的版本视为不可变，后续修复使用下一个 patch。若维护者明确选择
-暂不发版，可以不递增版本，但已安装脚本也不会自动获得这次变更。
+修改版本前先运行 `git fetch origin master` 刷新基线，再用 `node scripts/version-plan.mjs plan --target '<安装身份>=<目标版本>'`（多个目标重复传参，用法见 `--help`）查看全部可安装脚本的版本计划；改 metadata、重建后合入。`master` 的 ruleset 禁止删除与非快进。
 
 新建脚本可从 [src/userscripts/example/example.user.js](src/userscripts/example/example.user.js) 开始，并参考 [docs/script-template.md](docs/script-template.md)。有注入 UI 的脚本先看 [DESIGN.md](DESIGN.md)。
 
