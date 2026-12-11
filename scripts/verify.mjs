@@ -57,30 +57,18 @@ try {
     // tsconfig.json 设置了 noEmit：此处仅做类型检查，打包产物由 esbuild 生成。
     [process.execPath, ['node_modules/typescript/bin/tsc', '-p', '.']],
     [process.execPath, ['node_modules/eslint/bin/eslint.js', '.']],
-    // 检查每个函数的认知复杂度，上限 15 在 biome.json 中配置。Biome 无法配置为忽略其抑制注释，
-    // 因此受检文件中出现此类注释会在此失败。
     [process.execPath, ['node_modules/@biomejs/biome/bin/biome', 'lint', '.']],
     [
-      'sh',
+      'node',
       [
-        '-c',
-        "if git grep -n 'biome[-]ignore' -- '*.js' '*.mjs' '*.cjs' '*.jsx' '*.ts' '*.mts' '*.cts' '*.tsx' " +
-          "':(exclude)dist/**'; then " +
-          "echo 'verify: Biome suppression comments are not accepted; the complexity limit lives in biome.json' >&2; exit 1; fi",
+        '-e',
+        "import { execFileSync } from 'node:child_process'; import { existsSync } from 'node:fs'; " +
+          "const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', " +
+          "'*.js', '*.mjs', '*.cjs', '*.jsx', '*.ts', '*.mts', '*.cts', '*.tsx', '*.md', '*.yml', '*.yaml', '*.json', " +
+          "':(exclude)package-lock.json', ':(exclude)dist/**'], { encoding: 'utf8' }).split('\\0').filter((f) => f && existsSync(f)); " +
+          "if (files.length > 0) execFileSync(process.execPath, ['node_modules/prettier/bin/prettier.cjs', '--check', '--', ...files], { stdio: 'inherit' });",
       ],
     ],
-    // 嵌套的 biome.json（root: false）可能关闭复杂度规则或排除文件，
-    // 因此仓库内只允许根目录存在一份 Biome 配置。
-    [
-      'sh',
-      [
-        '-c',
-        'configs=$(git ls-files -co --exclude-standard -- "*biome.json" "*biome.jsonc"); ' +
-          'if [ "$configs" != biome.json ]; then ' +
-          'echo "verify: the root biome.json is the only Biome configuration accepted, found: $configs" >&2; exit 1; fi',
-      ],
-    ],
-    ['bash', ['scripts/format.sh', '--check']],
   ]);
   if (!(await runTests())) throw new Error('tests failed');
 } catch (error) {

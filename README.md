@@ -74,11 +74,11 @@ JavDB Recommend Archive 运行在 JavDB 官网（javdb.com 及 javdb575.com、ja
 ```bash
 npm ci
 npm run test:prepare # 项目锁定的 Playwright CLI 安装对应 Chromium 和系统依赖
-npm run verify      # 一次构建、产物一致性、metadata lint、tsc 类型检查、ESLint、Biome 认知复杂度、全部测试
+npm run verify      # 一次构建、产物一致性、metadata lint、tsc 类型检查、ESLint、Biome、Prettier 格式、全部测试
 bash scripts/check.sh # 合入前检查：npm run verify 加版本计划核对
 ```
 
-`npm run lint` 与 `npm test` 可独立运行，会先自动构建；`npm run lint` 依次跑 metadata 检查、`tsc`（strict，只做类型检查）、ESLint 与 Biome（每个函数的认知复杂度不超过 15，上限写在 `biome.json`），单独类型检查用 `npm run typecheck`。
+`npm run lint` 与 `npm test` 可独立运行，会先自动构建；`npm run lint` 依次跑 metadata 检查、`tsc`（strict，只做类型检查）、ESLint 与 Biome，单独类型检查用 `npm run typecheck`。
 `src/` 源码是 TypeScript：类型由 esbuild 擦除，影响产出的编译选项固定在 `scripts/lib/jsx-build-options.mjs`，`tsconfig.json` 只管类型检查，收紧类型不会改变安装产物。完整入口要求所有测试通过，
 任何 skip、todo 或过滤参数都会失败。
 项目在 `package.json` devDependencies 精确锁定 Playwright，测试脚本从那里读取版本；测试只加载本项目依赖和该版本的默认 Chromium，
@@ -86,9 +86,8 @@ bash scripts/check.sh # 合入前检查：npm run verify 加版本计划核对
 聚焦调试使用 `node --import ./scripts/jsx-loader.mjs --test test/<name>.test.mjs`（加载器让测试直接导入 `.ts`/`.tsx` 源码）；它不代表完整验收。
 浏览器准备与人工验收边界见 [测试说明](docs/testing.md)。
 
-提交前运行 `scripts/format.sh`：prettier（版本锁在 `package.json` devDependencies）重排
-JS/TS、Markdown、YAML 与 JSON；
-`scripts/format.sh --check` 只检查，`npm run verify` 的检查阶段会运行它，格式不一致即失败。`dist/`、
+格式检查与重排使用 `npx prettier`（版本锁在 `package.json` devDependencies）：`npm run verify` 的检查阶段会检查
+JS/TS、Markdown、YAML 与 JSON 格式，格式不一致即失败。`dist/`、
 `package-lock.json` 是生成物或锁文件，不参与重排。
 纯格式重排提交登记在 `.git-blame-ignore-revs`，本地可用
 `git config blame.ignoreRevsFile .git-blame-ignore-revs` 让 blame 跳过它们。
@@ -109,8 +108,7 @@ JS/TS、Markdown、YAML 与 JSON；
 
 合入用 `wt land`：它把任务分支接到最新的 `origin/master` 上，在这个提交上跑检查，
 通过后把同一个提交快进推送到 `master`；`master` 在此期间前进时它自己重来。
-`master` 的 ruleset 禁止删除与非快进。CI 每天一次在干净的托管机器上对 `master`
-跑同一个检查，手动复跑用 `gh workflow run ci.yml`。
+`master` 的 ruleset 禁止删除与非快进。
 已进入 `master` 的版本视为不可变，后续修复使用下一个 patch。若维护者明确选择
 暂不发版，可以不递增版本，但已安装脚本也不会自动获得这次变更。
 

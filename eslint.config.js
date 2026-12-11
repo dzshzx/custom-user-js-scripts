@@ -47,7 +47,7 @@ export default [
     },
   },
   // 所有受检文件（含测试）：忽略行内 `eslint-disable`（及其他行内配置）注释，
-  // 不允许按行豁免规则。函数复杂度检查由 Biome（biome.json）负责。
+  // 不允许按行豁免规则。
   {
     linterOptions: { noInlineConfig: true },
   },
