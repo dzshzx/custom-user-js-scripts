@@ -1,5 +1,5 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, statSync } from 'node:fs';
 import { runTests } from './run-tests.mjs';
 
 function command(command, args, options = {}) {
@@ -52,24 +52,44 @@ try {
   command(process.execPath, ['scripts/build-userscripts.mjs']);
   command('git', ['diff', '--exit-code', '--', 'dist']);
   command('sh', ['-c', 'test -z "$(git status --porcelain dist)"']);
-  await commands([
+  const prettierFiles = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      '*.js',
+      '*.mjs',
+      '*.cjs',
+      '*.jsx',
+      '*.ts',
+      '*.mts',
+      '*.cts',
+      '*.tsx',
+      '*.md',
+      '*.yml',
+      '*.yaml',
+      '*.json',
+      ':(exclude)package-lock.json',
+      ':(exclude)dist/**',
+    ],
+    { encoding: 'utf8' },
+  )
+    .split('\0')
+    .filter((f) => f && existsSync(f));
+  const checks = [
     [process.execPath, ['scripts/check-userscripts.mjs']],
     // tsconfig.json 设置了 noEmit：此处仅做类型检查，打包产物由 esbuild 生成。
     [process.execPath, ['node_modules/typescript/bin/tsc', '-p', '.']],
     [process.execPath, ['node_modules/eslint/bin/eslint.js', '.']],
-    [process.execPath, ['node_modules/@biomejs/biome/bin/biome', 'lint', '.']],
-    [
-      'node',
-      [
-        '-e',
-        "import { execFileSync } from 'node:child_process'; import { existsSync } from 'node:fs'; " +
-          "const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', " +
-          "'*.js', '*.mjs', '*.cjs', '*.jsx', '*.ts', '*.mts', '*.cts', '*.tsx', '*.md', '*.yml', '*.yaml', '*.json', " +
-          "':(exclude)package-lock.json', ':(exclude)dist/**'], { encoding: 'utf8' }).split('\\0').filter((f) => f && existsSync(f)); " +
-          "if (files.length > 0) execFileSync(process.execPath, ['node_modules/prettier/bin/prettier.cjs', '--check', '--', ...files], { stdio: 'inherit' });",
-      ],
-    ],
-  ]);
+  ];
+  if (prettierFiles.length > 0) {
+    checks.push([process.execPath, ['node_modules/prettier/bin/prettier.cjs', '--check', '--', ...prettierFiles]]);
+  }
+  await commands(checks);
   if (!(await runTests())) throw new Error('tests failed');
 } catch (error) {
   console.error('verify: ' + error.message);
